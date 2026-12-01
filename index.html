@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>我的語音日記</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --danger: #ef4444;
+      --success: #10b981;
+      --highlight: #facc15;
+    }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    }
+    .app { width: 100%; max-width: 560px; padding: 16px 16px 40px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 1.35rem; margin: 0; letter-spacing: 0.5px; }
+    .icon-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px; font-size: 0.9rem; cursor: pointer;
+    }
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: var(--card); padding: 6px; border-radius: 14px; margin-bottom: 20px;
+    }
+    .tab {
+      border: none; background: transparent; color: var(--muted);
+      padding: 12px; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer;
+    }
+    .tab.active { background: var(--primary); color: #fff; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* 錄音核心區 */
+    .mic-zone {
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+      padding: 32px 20px; text-align: center; margin-bottom: 20px;
+    }
+    .mic-btn {
+      width: 120px; height: 120px; border-radius: 50%; border: none;
+      background: var(--primary); color: #fff; font-size: 3rem;
+      cursor: pointer; box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
+      transition: transform 0.15s, background 0.2s;
+    }
+    .mic-btn:active { transform: scale(0.95); }
+    .mic-btn.recording {
+      background: var(--danger);
+      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+      animation: pulse 1.4s infinite;
+    }
+    .mic-btn:disabled { opacity: 0.5; cursor: not-allowed; animation: none; }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { box-shadow: 0 0 0 24px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .status { margin-top: 16px; font-size: 1rem; color: var(--text); min-height: 24px; font-weight: bold; }
+    .timer { font-size: 1.25rem; color: var(--danger); margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 28px; }
+    .cancel-btn {
+      margin-top: 10px; background: transparent; color: var(--muted);
+      border: 1px solid var(--border); padding: 6px 14px; border-radius: 8px;
+      cursor: pointer; display: none;
+    }
+
+    /* 查詢區 */
+    .search-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; margin-bottom: 18px;
+    }
+    .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    select, input[type="text"], input[type="password"] {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px; font-size: 1rem;
+    }
+    select { width: 115px; flex-shrink: 0; }
+    input[type="text"], input[type="password"] { flex: 1; min-width: 0; }
+    .btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 10px;
+      padding: 11px 16px; font-size: 1rem; font-weight: bold; cursor: pointer;
+    }
+    .voice-search-btn {
+      width: 100%; padding: 14px; border-radius: 12px; border: none;
+      background: var(--success); color: #fff; font-size: 1.05rem; font-weight: bold;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .voice-search-btn.recording { background: var(--danger); animation: pulse 1.4s infinite; }
+    .search-meta { margin-top: 12px; font-size: 0.9rem; color: var(--muted); line-height: 1.6; }
+    .kw-tag {
+      display: inline-block; background: rgba(59, 130, 246, 0.2); color: #93c5fd;
+      padding: 2px 8px; border-radius: 6px; margin-right: 6px; font-size: 0.85rem;
+    }
+
+    /* 日記卡片 */
+    .section-title { font-size: 0.95rem; color: var(--muted); margin: 0 0 10px 4px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 12px;
+    }
+    .card-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; font-size: 0.9rem; color: #93c5fd; font-weight: bold;
+    }
+    .edit-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 6px; padding: 3px 8px; font-size: 0.8rem; cursor: pointer;
+    }
+    .card-body { font-size: 1.05rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+    mark { background: var(--highlight); color: #000; padding: 0 3px; border-radius: 4px; font-weight: bold; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 0; }
+
+    /* 設定與編輯彈窗 */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 460px; padding: 20px;
+    }
+    .modal h2 { margin: 0 0 14px; font-size: 1.2rem; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 6px; }
+    .field input, .field textarea { width: 100%; }
+    .field textarea {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px; font-size: 1rem; min-height: 130px; line-height: 1.6;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>🎙️ 我的語音日記</h1>
+      <button class="icon-btn" onclick="openSettings()">⚙️ 設定</button>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" id="tabRecord" onclick="switchTab('record')">錄日記</button>
+      <button class="tab" id="tabSearch" onclick="switchTab('search')">語音反查</button>
+    </div>
+
+    <!-- 錄日記頁 -->
+    <section class="panel active" id="panelRecord">
+      <div class="mic-zone">
+        <button class="mic-btn" id="recordMicBtn" onclick="toggleRecord('save')">🎙️</button>
+        <div class="status" id="recordStatus">按下麥克風開始說日記</div>
+        <div class="timer" id="recordTimer"></div>
+        <button class="cancel-btn" id="cancelRecordBtn" onclick="cancelRecording()">取消這次錄音</button>
+      </div>
+      <div class="section-title" id="recentTitle">最近紀錄</div>
+      <div id="recentList"><div class="empty">載入中...</div></div>
+    </section>
+
+    <!-- 語音反查頁 -->
+    <section class="panel" id="panelSearch">
+      <div class="search-box">
+        <div class="search-row">
+          <select id="yearSelect"><option value="ALL">全部年份</option></select>
+          <input type="text" id="textQuery" placeholder="輸入關鍵字（空白隔開多詞）" onkeydown="if(event.key==='Enter') runTextSearch()" />
+          <button class="btn" onclick="runTextSearch()">查</button>
+        </div>
+        <button class="voice-search-btn" id="searchMicBtn" onclick="toggleRecord('search')">
+          <span>🎙️</span><span id="searchMicLabel">按下去說出想查的關鍵字或問題</span>
+        </button>
+        <div class="search-meta" id="searchMeta"></div>
+      </div>
+      <div id="searchResults"><div class="empty">可按上方綠色按鈕用語音反查，或直接輸入關鍵字</div></div>
+    </section>
+  </div>
+
+  <!-- 設定彈窗 -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal">
+      <h2>⚙️ 連線設定</h2>
+      <div class="field">
+        <label>Google Apps Script 網頁應用程式網址</label>
+        <input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label>通行碼（與 Code.gs 的 ACCESS_PIN 相同）</label>
+        <input type="password" id="cfgPin" placeholder="例如：1234" />
+      </div>
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="closeModal('settingsModal')">取消</button>
+        <button class="btn" onclick="saveSettings()">儲存並連線</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 微調編輯彈窗 -->
+  <div class="modal-bg" id="editModal">
+    <div class="modal">
+      <h2>✏️ 微調日記內容</h2>
+      <div class="field">
+        <textarea id="editContent"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="closeModal('editModal')">取消</button>
+        <button class="btn" id="saveEditBtn" onclick="submitEdit()">儲存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let activeStream = null;
+    let currentMode = null; // 'save' | 'search'
+    let isCanceled = false;
+    let timerId = null;
+    let seconds = 0;
+    let editingRow = null;
+
+    function getConfig() {
+      return {
+        url: localStorage.getItem('diary_gas_url') || '',
+        pin: localStorage.getItem('diary_gas_pin') || ''
+      };
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const cfg = getConfig();
+      if (!cfg.url || !cfg.pin) {
+        openSettings();
+      } else {
+        loadInit();
+      }
+    });
+
+    function switchTab(name) {
+      document.getElementById('tabRecord').classList.toggle('active', name === 'record');
+      document.getElementById('tabSearch').classList.toggle('active', name === 'search');
+      document.getElementById('panelRecord').classList.toggle('active', name === 'record');
+      document.getElementById('panelSearch').classList.toggle('active', name === 'search');
+    }
+
+    function openSettings() {
+      const cfg = getConfig();
+      document.getElementById('cfgUrl').value = cfg.url;
+      document.getElementById('cfgPin').value = cfg.pin;
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function saveSettings() {
+      const url = document.getElementById('cfgUrl').value.trim();
+      const pin = document.getElementById('cfgPin').value.trim();
+      if (!url || !pin) return alert('請填寫完整網址與通行碼');
+      localStorage.setItem('diary_gas_url', url);
+      localStorage.setItem('diary_gas_pin', pin);
+      closeModal('settingsModal');
+      loadInit();
+    }
+
+    async function callApi(payload) {
+      const cfg = getConfig();
+      if (!cfg.url) { openSettings(); throw new Error('尚未設定後端網址'); }
+      const res = await fetch(cfg.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...payload, pin: cfg.pin })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '請求失敗');
+      return data;
+    }
+
+    async function loadInit() {
+      try {
+        const data = await callApi({ action: 'init' });
+        const sel = document.getElementById('yearSelect');
+        const currentVal = sel.value;
+        sel.innerHTML = '<option value="ALL">全部年份</option>' +
+          data.years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)} 年</option>`).join('');
+        if (data.years.includes(currentVal)) sel.value = currentVal;
+
+        document.getElementById('recentTitle').textContent = `最近紀錄（總計 ${data.total} 筆）`;
+        renderCards('recentList', data.recent, []);
+      } catch (err) {
+        document.getElementById('recentList').innerHTML = `<div class="empty">連線失敗：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function pickMimeType() {
+      const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+      for (const t of types) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+      }
+      return '';
+    }
+
+    async function toggleRecord(mode) {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        stopRecording();
+        return;
+      }
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = pickMimeType();
+        mediaRecorder = mimeType ? new MediaRecorder(activeStream, { mimeType }) : new MediaRecorder(activeStream);
+        audioChunks = [];
+        currentMode = mode;
+        isCanceled = false;
+
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = handleRecordingStop;
+        mediaRecorder.start();
+
+        startTimer();
+        updateRecUI(true, mode);
+      } catch (err) {
+        alert('無法啟動麥克風，請確認瀏覽器已允許麥克風權限。\n' + err.message);
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+      }
+      cleanupStream();
+    }
+
+    function cancelRecording() {
+      isCanceled = true;
+      stopRecording();
+      updateRecUI(false, currentMode);
+      document.getElementById('recordStatus').textContent = '已取消錄音，按下麥克風重新開始';
+    }
+
+    function cleanupStream() {
+      clearInterval(timerId);
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
+    }
+
+    function startTimer() {
+      seconds = 0;
+      const el = document.getElementById('recordTimer');
+      el.textContent = '00:00';
+      timerId = setInterval(() => {
+        seconds++;
+        const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        if (currentMode === 'save') {
+          el.textContent = `${m}:${s}`;
+        } else {
+          document.getElementById('searchMicLabel').textContent = `聆聽中 ${m}:${s}（講完再按一次開始查詢）`;
+        }
+      }, 1000);
+    }
+
+    function updateRecUI(isRec, mode) {
+      const recBtn = document.getElementById('recordMicBtn');
+      const searchBtn = document.getElementById('searchMicBtn');
+      const cancelBtn = document.getElementById('cancelRecordBtn');
+
+      if (mode === 'save') {
+        recBtn.classList.toggle('recording', isRec);
+        recBtn.textContent = isRec ? '⏹️' : '🎙️';
+        cancelBtn.style.display = isRec ? 'inline-block' : 'none';
+        document.getElementById('recordStatus').textContent = isRec ? '錄音中…講完再按一次停止並存檔' : '按下麥克風開始說日記';
+        if (!isRec) document.getElementById('recordTimer').textContent = '';
+      } else {
+        searchBtn.classList.toggle('recording', isRec);
+        document.getElementById('searchMicLabel').textContent = isRec ? '聆聽中…講完再按一次開始查詢' : '按下去說出想查的關鍵字或問題';
+      }
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function handleRecordingStop() {
+      const mode = currentMode;
+      const mimeType = mediaRecorder.mimeType || 'audio/webm';
+      updateRecUI(false, mode);
+      if (isCanceled) return;
+
+      const blob = new Blob(audioChunks, { type: mimeType });
+      const base64 = await blobToBase64(blob);
+
+      if (mode === 'save') {
+        const btn = document.getElementById('recordMicBtn');
+        const status = document.getElementById('recordStatus');
+        btn.disabled = true;
+        status.textContent = '⏳ Gemini 正在聽寫並寫入 Google Sheets...';
+        try {
+          const data = await callApi({ action: 'voice_save', audioBase64: base64, mimeType });
+          status.textContent = `✅ 已存檔（${data.entry.year}/${data.entry.month}/${data.entry.day} ${data.entry.time}）`;
+          await loadInit();
+        } catch (err) {
+          status.textContent = `❌ 存檔失敗：${err.message}`;
+        } finally {
+          btn.disabled = false;
+        }
+      } else {
+        const btn = document.getElementById('searchMicBtn');
+        const meta = document.getElementById('searchMeta');
+        btn.disabled = true;
+        meta.textContent = '⏳ Gemini 正在聽寫並掃描歷年日記...';
+        try {
+          const year = document.getElementById('yearSelect').value;
+          const data = await callApi({ action: 'voice_search', audioBase64: base64, mimeType, year });
+          const tags = data.keywords.map(k => `<span class="kw-tag">#${escapeHtml(k)}</span>`).join('');
+          meta.innerHTML = `聽到：「${escapeHtml(data.transcript)}」<br/>搜尋詞：${tags || '無'}（共找到 ${data.results.length} 筆）`;
+          renderCards('searchResults', data.results, data.keywords);
+        } catch (err) {
+          meta.textContent = `❌ 查詢失敗：${err.message}`;
+        } finally {
+          btn.disabled = false;
+        }
+      }
+    }
+
+    async function runTextSearch() {
+      const query = document.getElementById('textQuery').value.trim();
+      const year = document.getElementById('yearSelect').value;
+      const meta = document.getElementById('searchMeta');
+      meta.textContent = '⏳ 掃描中...';
+      try {
+        const data = await callApi({ action: 'text_search', query, year });
+        meta.textContent = `共找到 ${data.results.length} 筆紀錄`;
+        renderCards('searchResults', data.results, data.keywords);
+      } catch (err) {
+        meta.textContent = `❌ 查詢失敗：${err.message}`;
+      }
+    }
+
+    function renderCards(containerId, list, keywords) {
+      const el = document.getElementById(containerId);
+      if (!list || list.length === 0) {
+        el.innerHTML = '<div class="empty">找不到符合的日記紀錄</div>';
+        return;
+      }
+      el.innerHTML = list.map(item => `
+        <div class="card">
+          <div class="card-head">
+            <span>${escapeHtml(item.year)}/${escapeHtml(item.month)}/${escapeHtml(item.day)} (星期${escapeHtml(item.weekday)}) ${escapeHtml(item.time)}</span>
+            <button class="edit-btn" onclick="openEdit(${item.row}, ${JSON.stringify(item.content).replace(/"/g, '&quot;')})">微調</button>
+          </div>
+          <div class="card-body">${highlightText(item.content, keywords)}</div>
+        </div>
+      `).join('');
+    }
+
+    function openEdit(row, content) {
+      editingRow = row;
+      document.getElementById('editContent').value = content;
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    async function submitEdit() {
+      const btn = document.getElementById('saveEditBtn');
+      const content = document.getElementById('editContent').value.trim();
+      if (!content) return alert('內容不能空白');
+      btn.disabled = true;
+      try {
+        await callApi({ action: 'update_entry', row: editingRow, content });
+        closeModal('editModal');
+        await loadInit();
+        if (document.getElementById('panelSearch').classList.contains('active') && document.getElementById('textQuery').value.trim()) {
+          runTextSearch();
+        }
+      } catch (err) {
+        alert('更新失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function highlightText(text, keywords) {
+      let html = escapeHtml(text);
+      if (!keywords || keywords.length === 0) return html;
+      const sorted = [...keywords].filter(Boolean).sort((a, b) => b.length - a.length);
+      sorted.forEach(kw => {
+        const safe = escapeHtml(kw).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        html = html.replace(new RegExp(safe, 'gi'), m => `<mark>${m}</mark>`);
+      });
+      return html;
+    }
+  </script>
+</body>
+</html>
