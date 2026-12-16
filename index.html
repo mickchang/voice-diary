@@ -137,7 +137,7 @@
     }
     .wife-mode .wife-hint { display: block; }
 
-    /* 昨晚模式（長篇放寬審查・連續不斷線收音・無縫合併朗讀） */
+    /* 昨晚模式（長篇放寬審查・連續不斷線收音・Web Audio 真無縫朗讀） */
     .classic-card {
       background: linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%);
       border: 1.5px solid #fdba74;
@@ -151,6 +151,9 @@
     .classic-top {
       display: flex; justify-content: space-between; align-items: center;
       gap: 6px; flex-wrap: wrap;
+    }
+    .classic-controls {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
     }
     .classic-title {
       font-size: 0.85rem; font-weight: bold; color: #9a3412;
@@ -254,7 +257,7 @@
     }
     .wife-mode .voice-select { border-color: #fda4af; color: var(--wife-deep); }
     .turn-chip {
-      padding: 4px 8px; font-size: 0.76rem; font-weight: bold; border-radius: 8px;
+      padding: 4px 8px; font-size: 0.75rem; font-weight: bold; border-radius: 8px;
       border: 1px solid #6ee7b7; background: #d1fae5; color: #065f46;
       cursor: pointer; white-space: nowrap;
     }
@@ -498,7 +501,6 @@
   </style>
 </head>
 <body>
-  <audio id="ttsPlayer" playsinline preload="auto" style="display:none;"></audio>
   <video id="keepAwakeVideo" muted playsinline loop></video>
 
   <div class="app">
@@ -531,11 +533,14 @@
 
         <div class="wife-hint" id="wifeStyleHint">💌 老婆模式已就緒：將自動載入試算表「語氣範本」與 B5 專屬設定</div>
 
-        <!-- 引擎 A：昨晚模式（連續收音不斷線 ＋ 長篇回覆 ＋ 單檔無縫朗讀） -->
+        <!-- 引擎 A：昨晚模式（Web Audio 真無縫拼接朗讀 ＋ 連續收音不斷線） -->
         <div class="classic-card" id="classicCard">
           <div class="classic-top">
-            <div class="classic-title" id="classicTitle">🔥 昨晚模式（放寬審查・長篇完整朗讀）</div>
-            <button type="button" class="turn-chip" id="btnClassicAutoSend" onclick="toggleClassicAutoSend()">🚀 停止即自動送出：開</button>
+            <div class="classic-title" id="classicTitle">🔥 昨晚模式（放寬審查・完整朗讀）</div>
+            <div class="classic-controls">
+              <button type="button" class="turn-chip" id="btnTtsSource" onclick="toggleTtsSource()" title="切換「雲端女聲」或「手機內建台灣女聲」">☁️ 雲端女聲</button>
+              <button type="button" class="turn-chip" id="btnClassicAutoSend" onclick="toggleClassicAutoSend()">🚀 停止即送出：開</button>
+            </div>
           </div>
           <div class="classic-preview-wrap" id="classicPreviewWrap">
             <div class="classic-preview-text" id="classicPreviewText">🎙️ 連續收音中，中間停頓也不會斷，講完再按下方按鈕送出...</div>
@@ -793,7 +798,6 @@
   </div>
 
   <script>
-    const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
     const CONN_STORAGE_KEY = 'mick_ai_diary_conn_v2';
     const DRAFT_STORAGE_KEY = 'mick_ai_diary_draft_v2';
 
@@ -801,7 +805,8 @@
     let connConfig = {
       gasUrl: '', token: '', voice: 'Aoede',
       mode: 'diary', turnMode: 'manual',
-      engineMode: 'classic', classicAutoSend: true
+      engineMode: 'classic', classicAutoSend: true,
+      ttsSource: 'cloud'
     };
     let appConfig = { categories: [], categoriesText: '', expenseCategoriesText: '', personalProfile: '', customTerms: '', apiKeyRaw: '', liveModel: '' };
     let isConnected = false;
@@ -809,6 +814,7 @@
     let engineMode = 'classic';
     let turnMode = 'manual';
     let classicAutoSend = true;
+    let ttsSource = 'cloud'; // 'cloud'（雲端女聲 Web Audio 完整拼接）或 'device'（手機內建女聲逐句接力）
     let styleCount = 0;
 
     let chatHistory = [];
@@ -817,7 +823,8 @@
     let ttsEnabled = true;
     let isTtsPlaying = false;
     let playSessionId = 0;
-    let activeTtsBlobUrl = null;
+    let ttsAudioCtx = null;
+    let ttsBufferSource = null;
     let editingRow = null;
     let lastSearchMode = null;
 
@@ -874,6 +881,7 @@
       applyEngineModeUi();
       updateTurnModeUi();
       updateClassicAutoSendUi();
+      updateTtsSourceUi();
       renderChatStream();
 
       if (connConfig.gasUrl && connConfig.token) {
@@ -895,7 +903,28 @@
       });
     });
 
-    // ===== 雙角色 × 雙語音引擎切換 =====
+    // ===== 雙角色 × 雙語音引擎 × 音色來源切換 =====
+
+    function toggleTtsSource() {
+      ttsSource = (ttsSource === 'cloud') ? 'device' : 'cloud';
+      connConfig.ttsSource = ttsSource;
+      saveLocalConnPrefs();
+      updateTtsSourceUi();
+      setChatStatus(
+        ttsSource === 'cloud'
+          ? '☁️ 已切換「雲端女聲」：採用 Web Audio 完整音軌解碼拼接，長段落不消音'
+          : '📱 已切換「手機女聲」：直接由手機內建台灣女聲逐句朗讀，零等待且不斷音',
+        'ok'
+      );
+    }
+
+    function updateTtsSourceUi() {
+      const btn = document.getElementById('btnTtsSource');
+      if (!btn) return;
+      const isCloud = (ttsSource === 'cloud');
+      btn.textContent = isCloud ? '☁️ 雲端女聲' : '📱 手機女聲';
+      btn.classList.toggle('auto-mode', !isCloud);
+    }
 
     function switchEngineMode(newEngine) {
       if (liveActive) {
@@ -909,7 +938,7 @@
       applyEngineModeUi();
       setChatStatus(
         engineMode === 'classic'
-          ? '🔥 已切回「昨晚模式」：長篇無上限回應＋連續不斷線收音＋單檔無縫朗讀'
+          ? '🔥 已切回「昨晚模式」：長篇無上限回應＋連續不斷線收音＋Web Audio 完整朗讀'
           : '📞 已切換「Live 即時電話」：半秒極速對講，適合日常閒聊與記帳',
         'ok'
       );
@@ -934,7 +963,7 @@
     function updateClassicAutoSendUi() {
       const btn = document.getElementById('btnClassicAutoSend');
       if (!btn) return;
-      btn.textContent = classicAutoSend ? '🚀 停止即自動送出：開' : '📝 停止後先放文字框';
+      btn.textContent = classicAutoSend ? '🚀 停止即送出：開' : '📝 停止放文字框';
       btn.classList.toggle('auto-mode', !classicAutoSend);
       updateClassicUi();
     }
@@ -964,8 +993,8 @@
       const isWife = (chatMode === 'wife');
 
       title.textContent = isWife
-        ? '🔥 昨晚老婆模式（長篇無限字數・不斷音）'
-        : '🔥 昨晚模式（放寬審查・長篇不斷音）';
+        ? '🔥 昨晚老婆模式（長篇無限字數）'
+        : '🔥 昨晚模式（放寬審查・完整朗讀）';
 
       btn.classList.remove('listening', 'speaking');
 
@@ -1088,7 +1117,6 @@
           }
           classicRec = null;
 
-          // 使用者還沒按停止鍵 → 自動無縫續接麥克風，徹底杜絕講到一半停頓就被切斷
           if (classicListening && !classicWantStop) {
             classicRestartTimer = setTimeout(() => {
               classicRestartTimer = null;
@@ -1236,7 +1264,7 @@
         ? '想打字或按鍵盤 🎙️ 跟老婆說什麼都可以（老婆會用長篇回覆並完整朗讀）...'
         : '點這裡打字或按鍵盤 🎙️ 聊日常與記帳...';
       toolLabel.textContent = isWife
-        ? '已啟用單檔無縫朗讀，長篇回覆也不會中途消音'
+        ? 'Web Audio 整軌拼接朗讀，長篇回覆也能從頭唸到尾'
         : '下方亦可隨時打字／鍵盤 🎙️ 聊日常與記帳';
       toolLabel.style.color = isWife ? '#9f1239' : '#78350f';
 
@@ -1267,11 +1295,13 @@
         connConfig.turnMode = (parsed.turnMode === 'auto') ? 'auto' : 'manual';
         connConfig.engineMode = (parsed.engineMode === 'live') ? 'live' : 'classic';
         connConfig.classicAutoSend = (parsed.classicAutoSend !== false);
+        connConfig.ttsSource = (parsed.ttsSource === 'device') ? 'device' : 'cloud';
 
         chatMode = connConfig.mode;
         turnMode = connConfig.turnMode;
         engineMode = connConfig.engineMode;
         classicAutoSend = connConfig.classicAutoSend;
+        ttsSource = connConfig.ttsSource;
 
         const vs = document.getElementById('liveVoiceSelect');
         if (vs && connConfig.voice) vs.value = connConfig.voice;
@@ -1285,6 +1315,7 @@
       connConfig.turnMode = turnMode;
       connConfig.engineMode = engineMode;
       connConfig.classicAutoSend = classicAutoSend;
+      connConfig.ttsSource = ttsSource;
       try {
         localStorage.setItem(CONN_STORAGE_KEY, JSON.stringify(connConfig));
       } catch (e) {}
@@ -1998,7 +2029,7 @@
       try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (e) {}
     }
 
-    // ===== 單檔無縫 MP3 合併播放 ＋ 逐句備用朗讀 =====
+    // ===== Web Audio API 真・無縫音軌解碼拼接 ＋ 逐句備用朗讀 =====
 
     function switchTab(name) {
       ['chat', 'search', 'report'].forEach(t => {
@@ -2009,36 +2040,33 @@
     }
 
     function unlockAudioPlayer() {
-      const player = document.getElementById('ttsPlayer');
-      if (!player) return;
       try {
-        player.onended = null;
-        player.onerror = null;
-        player.pause();
-        player.src = SILENT_WAV;
-        player.volume = 1.0;
-        const p = player.play();
-        if (p && typeof p.catch === 'function') p.catch(() => {});
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!ttsAudioCtx) {
+          ttsAudioCtx = new AudioCtx();
+        }
+        if (ttsAudioCtx.state === 'suspended') {
+          ttsAudioCtx.resume().catch(() => {});
+        }
+        const buf = ttsAudioCtx.createBuffer(1, 1, 22050);
+        const src = ttsAudioCtx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ttsAudioCtx.destination);
+        src.start(0);
       } catch (e) {}
-    }
-
-    function revokeTtsBlobUrl() {
-      if (activeTtsBlobUrl) {
-        try { URL.revokeObjectURL(activeTtsBlobUrl); } catch (e) {}
-        activeTtsBlobUrl = null;
-      }
     }
 
     function stopAllAudio() {
       playSessionId++;
       isTtsPlaying = false;
-      const player = document.getElementById('ttsPlayer');
-      if (player) {
-        player.onended = null;
-        player.onerror = null;
-        player.pause();
+      if (ttsBufferSource) {
+        try {
+          ttsBufferSource.onended = null;
+          ttsBufferSource.stop();
+          ttsBufferSource.disconnect();
+        } catch (e) {}
+        ttsBufferSource = null;
       }
-      revokeTtsBlobUrl();
       if ('speechSynthesis' in window) {
         try { window.speechSynthesis.cancel(); } catch (e) {}
       }
@@ -2065,56 +2093,79 @@
       return out;
     }
 
-    // 將後端傳回的多段 60 字 MP3 合併成單一一支連續音檔（Blob）一口氣播完，徹底消除換段斷音
-    function playAudioChunks(chunks, fallbackText, force) {
+    // 將每段 MP3 解碼為純 PCM 訊號後在記憶體內拼成單一連續音軌，徹底解決 MP3 檔頭 5 秒斷音
+    async function playAudioChunks(chunks, fallbackText, force, totalChunksExpected) {
       if (!ttsEnabled && !force) return;
       stopAllAudio();
-      if (!chunks || chunks.length === 0) {
+
+      if (ttsSource === 'device' && !force) {
+        speakWithWebSpeech(fallbackText);
+        return;
+      }
+
+      const expected = Number(totalChunksExpected || (chunks ? chunks.length : 0));
+      if (!chunks || chunks.length === 0 || (expected > 0 && chunks.length < expected)) {
         speakWithWebSpeech(fallbackText);
         return;
       }
 
       const currentSession = ++playSessionId;
-      const player = document.getElementById('ttsPlayer');
-
       try {
-        const byteParts = chunks.map(c => base64ToBytes(c));
-        const mergedBlob = new Blob(byteParts, { type: 'audio/mpeg' });
-        activeTtsBlobUrl = URL.createObjectURL(mergedBlob);
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!ttsAudioCtx) {
+          ttsAudioCtx = new AudioCtx();
+        }
+        if (ttsAudioCtx.state === 'suspended') {
+          await ttsAudioCtx.resume();
+        }
 
+        const decodedBuffers = [];
+        for (let i = 0; i < chunks.length; i++) {
+          if (currentSession !== playSessionId) return;
+          const bytes = base64ToBytes(chunks[i]);
+          const audioBuf = await ttsAudioCtx.decodeAudioData(bytes.buffer.slice(0));
+          decodedBuffers.push(audioBuf);
+        }
+
+        if (currentSession !== playSessionId || decodedBuffers.length === 0) return;
+
+        const sampleRate = decodedBuffers[0].sampleRate;
+        const totalLength = decodedBuffers.reduce((sum, b) => sum + b.length, 0);
+        const mergedBuffer = ttsAudioCtx.createBuffer(1, totalLength, sampleRate);
+        const outChannel = mergedBuffer.getChannelData(0);
+
+        let offset = 0;
+        for (let i = 0; i < decodedBuffers.length; i++) {
+          const ch = decodedBuffers[i].getChannelData(0);
+          outChannel.set(ch, offset);
+          offset += ch.length;
+        }
+
+        const src = ttsAudioCtx.createBufferSource();
+        src.buffer = mergedBuffer;
+        src.connect(ttsAudioCtx.destination);
+        ttsBufferSource = src;
         isTtsPlaying = true;
         updateClassicUi();
 
-        player.src = activeTtsBlobUrl;
-        player.volume = 1.0;
-        player.onended = () => {
+        src.onended = () => {
           if (currentSession !== playSessionId) return;
+          ttsBufferSource = null;
           isTtsPlaying = false;
-          revokeTtsBlobUrl();
           updateClassicUi();
         };
-        player.onerror = () => {
-          if (currentSession !== playSessionId) return;
-          isTtsPlaying = false;
-          revokeTtsBlobUrl();
-          updateClassicUi();
-          speakWithWebSpeech(fallbackText);
-        };
-        const p = player.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(() => {
-            if (currentSession !== playSessionId) return;
-            isTtsPlaying = false;
-            updateClassicUi();
-            setChatStatus('🔊 瀏覽器暫時阻擋自動播放，請點該則回覆下方的「🔊 唸給我聽」即可完整播放', '');
-          });
-        }
+
+        src.start(0);
       } catch (e) {
+        if (currentSession !== playSessionId) return;
+        ttsBufferSource = null;
+        isTtsPlaying = false;
+        updateClassicUi();
         speakWithWebSpeech(fallbackText);
       }
     }
 
-    // 備用瀏覽器語音改為逐句接力播放，避開 Android Chrome 15 秒強制斷音限制
+    // 手機內建台灣女聲逐句接力播放（避開 Android Chrome 15 秒強制斷音限制）
     function speakWithWebSpeech(text) {
       if (!('speechSynthesis' in window) || !text) return;
       const clean = String(text).replace(/[*#`_~]/g, '').trim();
@@ -2209,11 +2260,15 @@
       unlockAudioPlayer();
       const text = idx === 0 ? getActiveGreeting() : (chatHistory[idx - 1] && chatHistory[idx - 1].text);
       if (!text) return;
+      if (ttsSource === 'device') {
+        speakWithWebSpeech(text);
+        return;
+      }
       try {
-        setChatStatus('🔊 正在合成完整連續語音...', '');
+        setChatStatus('🔊 正在合成完整連續音軌...', '');
         const res = await callGas('getTtsAudio', { text: text });
         setChatStatus('', '');
-        playAudioChunks(res.audioChunks || [], text, true);
+        playAudioChunks(res.audioChunks || [], text, true, res.totalChunks);
       } catch (e) {
         setChatStatus('', '');
         speakWithWebSpeech(text);
@@ -2364,15 +2419,20 @@
       renderChatStream();
 
       const payloadHistory = chatHistory.map(m => ({ role: m.role, text: m.text }));
+      const skipServerTts = (!ttsEnabled || ttsSource === 'device');
       setChatBusy(true);
       setChatStatus(chatMode === 'wife' ? '❤️ 老婆正在寫長長一段並合成語音...' : '⏳ AI 夥伴正在思考並核對帳本...', '');
 
       try {
-        const res = await callGas('chatWithDiaryAI', { chatHistory: payloadHistory, mode: chatMode });
+        const res = await callGas('chatWithDiaryAI', {
+          chatHistory: payloadHistory,
+          mode: chatMode,
+          skipServerTts: skipServerTts
+        });
         chatHistory.push({ role: 'model', text: res.reply });
         saveDraftLocal();
         renderChatStream();
-        playAudioChunks(res.audioChunks, res.reply, false);
+        playAudioChunks(res.audioChunks, res.reply, false, res.totalChunks);
 
         if (res.readyToSave) {
           setChatStatus('⏳ 收到！正在幫你整理並寫進日記本...', '');
@@ -2430,7 +2490,7 @@
         clearDraftLocal();
         renderChatStream();
         setChatStatus(`✅ 已寫入日記本（共 ${n} 篇：${cats}${expNote}）`, 'ok');
-        playAudioChunks(res.confirmAudioChunks, '已經幫你整理並寫進今天的日記本囉！', false);
+        playAudioChunks(res.confirmAudioChunks, '已經幫你整理並寫進今天的日記本囉！', false, res.confirmTotalChunks);
         loadInit();
       } catch (err) {
         setChatStatus(`❌ 存檔失敗：${err.message}（對話已完整保留，可再按一次重試或按免對話直接存）`, 'err');
