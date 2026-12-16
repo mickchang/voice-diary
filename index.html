@@ -3,255 +3,2152 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>我的語音日記</title>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#faf7f2" />
+  <title>我的AI日記</title>
+  <link rel="icon" type="image/png" href="https://img.icons8.com/3d-fluency/96/journal.png" />
+  <link rel="apple-touch-icon" href="https://img.icons8.com/3d-fluency/96/journal.png" />
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #3b82f6;
-      --danger: #ef4444;
-      --success: #10b981;
-      --highlight: #facc15;
+      --bg: #faf7f2;
+      --card: #ffffff;
+      --border: #e7dfd5;
+      --text: #292524;
+      --muted: #78716c;
+      --primary: #b45309;
+      --primary-soft: #fef3c7;
+      --accent: #0f766e;
+      --accent-bg: #f0fdfa;
+      --live: #059669;
+      --live-bg: #ecfdf5;
+      --live-border: #6ee7b7;
+      --wife: #e11d48;
+      --wife-deep: #9f1239;
+      --wife-bg: #fff1f2;
+      --wife-border: #fda4af;
+      --user-bubble: #d97706;
+      --ai-bubble: #fffbeb;
+      --ai-border: #fde68a;
+      --danger: #dc2626;
+      --highlight: #fef08a;
     }
     * { box-sizing: border-box; font-family: "Microsoft JhengHei", -apple-system, sans-serif; }
     body {
       margin: 0; background: var(--bg); color: var(--text);
-      min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh; display: flex; justify-content: center;
     }
-    .app { width: 100%; max-width: 560px; padding: 16px 16px 40px; }
+    .app { width: 100%; max-width: 600px; padding: 12px 12px 44px; }
+
     header {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 10px; gap: 6px;
     }
-    h1 { font-size: 1.35rem; margin: 0; letter-spacing: 0.5px; }
+    h1 {
+      font-size: 1.15rem; margin: 0; color: #78350f;
+      white-space: nowrap; display: flex; align-items: center; gap: 4px;
+    }
+    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .stat-pill {
+      background: var(--primary-soft); color: var(--primary); font-weight: bold;
+      font-size: 0.78rem; padding: 5px 9px; border-radius: 999px; white-space: nowrap;
+    }
     .icon-btn {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px 12px; font-size: 0.9rem; cursor: pointer;
+      background: var(--card); border: 1.5px solid var(--border); color: var(--text);
+      border-radius: 9px; padding: 5px 9px; font-size: 0.82rem; font-weight: bold;
+      cursor: pointer; white-space: nowrap;
     }
+
     .tabs {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-      background: var(--card); padding: 6px; border-radius: 14px; margin-bottom: 20px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      background: #ede6dc; padding: 4px; border-radius: 12px; margin-bottom: 12px;
     }
     .tab {
       border: none; background: transparent; color: var(--muted);
-      padding: 12px; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer;
+      padding: 9px 4px; border-radius: 9px; font-size: 0.88rem; font-weight: bold;
+      cursor: pointer; white-space: nowrap;
     }
-    .tab.active { background: var(--primary); color: #fff; }
+    .tab.active {
+      background: var(--card); color: var(--primary);
+      box-shadow: 0 2px 5px rgba(120, 53, 15, 0.09);
+    }
     .panel { display: none; }
     .panel.active { display: block; }
 
-    /* 錄音核心區 */
-    .mic-zone {
-      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
-      padding: 32px 20px; text-align: center; margin-bottom: 20px;
+    .box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 13px; margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(120, 53, 15, 0.04);
     }
-    .mic-btn {
-      width: 120px; height: 120px; border-radius: 50%; border: none;
-      background: var(--primary); color: #fff; font-size: 3rem;
-      cursor: pointer; box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
-      transition: transform 0.15s, background 0.2s;
-    }
-    .mic-btn:active { transform: scale(0.95); }
-    .mic-btn.recording {
-      background: var(--danger);
-      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
-      animation: pulse 1.4s infinite;
-    }
-    .mic-btn:disabled { opacity: 0.5; cursor: not-allowed; animation: none; }
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-      70% { box-shadow: 0 0 0 24px rgba(239, 68, 68, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-    }
-    .status { margin-top: 16px; font-size: 1rem; color: var(--text); min-height: 24px; font-weight: bold; }
-    .timer { font-size: 1.25rem; color: var(--danger); margin-top: 6px; font-variant-numeric: tabular-nums; min-height: 28px; }
-    .cancel-btn {
-      margin-top: 10px; background: transparent; color: var(--muted);
-      border: 1px solid var(--border); padding: 6px 14px; border-radius: 8px;
-      cursor: pointer; display: none;
-    }
-
-    /* 查詢區 */
-    .search-box {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 16px; margin-bottom: 18px;
-    }
-    .search-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    select, input[type="text"], input[type="password"] {
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 11px 12px; font-size: 1rem;
-    }
-    select { width: 115px; flex-shrink: 0; }
-    input[type="text"], input[type="password"] { flex: 1; min-width: 0; }
-    .btn {
-      background: var(--primary); color: #fff; border: none; border-radius: 10px;
-      padding: 11px 16px; font-size: 1rem; font-weight: bold; cursor: pointer;
-    }
-    .voice-search-btn {
-      width: 100%; padding: 14px; border-radius: 12px; border: none;
-      background: var(--success); color: #fff; font-size: 1.05rem; font-weight: bold;
-      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
-    }
-    .voice-search-btn.recording { background: var(--danger); animation: pulse 1.4s infinite; }
-    .search-meta { margin-top: 12px; font-size: 0.9rem; color: var(--muted); line-height: 1.6; }
-    .kw-tag {
-      display: inline-block; background: rgba(59, 130, 246, 0.2); color: #93c5fd;
-      padding: 2px 8px; border-radius: 6px; margin-right: 6px; font-size: 0.85rem;
-    }
-
-    /* 日記卡片 */
-    .section-title { font-size: 0.95rem; color: var(--muted); margin: 0 0 10px 4px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 14px 16px; margin-bottom: 12px;
-    }
-    .card-head {
+    .box-head {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 8px; font-size: 0.9rem; color: #93c5fd; font-weight: bold;
+      font-size: 0.85rem; font-weight: bold; color: var(--muted); margin-bottom: 8px; gap: 6px;
     }
-    .edit-btn {
-      background: transparent; border: 1px solid var(--border); color: var(--muted);
-      border-radius: 6px; padding: 3px 8px; font-size: 0.8rem; cursor: pointer;
-    }
-    .card-body { font-size: 1.05rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
-    mark { background: var(--highlight); color: #000; padding: 0 3px; border-radius: 4px; font-weight: bold; }
-    .empty { text-align: center; color: var(--muted); padding: 24px 0; }
 
-    /* 設定與編輯彈窗 */
+    /* 第一層：角色切換列（日記記帳 / 老婆陪伴） */
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: #f5efe6; padding: 4px; border-radius: 12px; margin-bottom: 8px;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 8px 6px; border-radius: 9px; font-size: 0.86rem; font-weight: bold;
+      cursor: pointer; transition: all 0.18s ease; white-space: nowrap;
+    }
+    .mode-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .mode-btn.active-diary {
+      background: #ffffff; color: var(--primary);
+      box-shadow: 0 2px 6px rgba(180, 83, 9, 0.14);
+    }
+    .mode-btn.active-wife {
+      background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+      color: var(--wife-deep);
+      box-shadow: 0 2px 6px rgba(225, 29, 72, 0.16);
+    }
+
+    /* 第二層：語音引擎切換列（昨晚模式 / Live 即時電話） */
+    .engine-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      margin-bottom: 9px;
+    }
+    .engine-btn {
+      border: 1.5px solid var(--border); background: #faf7f2; color: var(--muted);
+      padding: 7px 6px; border-radius: 10px; font-size: 0.8rem; font-weight: bold;
+      cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
+    }
+    .engine-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .engine-btn.active-classic {
+      background: #fff7ed; border-color: #fb923c; color: #9a3412;
+      box-shadow: 0 2px 5px rgba(234, 88, 12, 0.12);
+    }
+    .wife-mode .engine-btn.active-classic {
+      background: #fff1f2; border-color: #fb7185; color: var(--wife-deep);
+      box-shadow: 0 2px 5px rgba(225, 29, 72, 0.14);
+    }
+    .engine-btn.active-live {
+      background: #ecfdf5; border-color: #34d399; color: #065f46;
+      box-shadow: 0 2px 5px rgba(5, 150, 105, 0.12);
+    }
+
+    .wife-hint {
+      display: none; font-size: 0.78rem; color: var(--wife-deep);
+      background: #fff1f2; border: 1px dashed #fda4af; border-radius: 9px;
+      padding: 6px 10px; margin-bottom: 9px; line-height: 1.45;
+    }
+    .wife-mode .wife-hint { display: block; }
+
+    /* 昨晚模式（回合語音＋文字，BLOCK_NONE 放寬審查）面板 */
+    .classic-card {
+      background: linear-gradient(135deg, #fffbeb 0%, #fff7ed 100%);
+      border: 1.5px solid #fdba74;
+      border-radius: 14px; padding: 11px 12px; margin-bottom: 10px;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .wife-mode .classic-card {
+      background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+      border-color: var(--wife-border);
+    }
+    .classic-top {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 6px; flex-wrap: wrap;
+    }
+    .classic-title {
+      font-size: 0.85rem; font-weight: bold; color: #9a3412;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .wife-mode .classic-title { color: var(--wife-deep); }
+    .classic-preview {
+      margin-top: 8px; padding: 7px 10px; border-radius: 9px;
+      background: rgba(255, 255, 255, 0.85); border: 1px dashed #fdba74;
+      font-size: 0.86rem; color: var(--text); line-height: 1.45;
+      display: none;
+    }
+    .wife-mode .classic-preview { border-color: #fda4af; }
+    .btn-classic-voice {
+      margin-top: 9px; width: 100%; border: none; border-radius: 13px;
+      padding: 14px 12px; font-size: 1rem; font-weight: bold;
+      color: #ffffff; cursor: pointer;
+      background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+      box-shadow: 0 4px 11px rgba(180, 83, 9, 0.25);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: transform 0.08s ease, background 0.18s ease;
+    }
+    .btn-classic-voice:active { transform: scale(0.98); }
+    .btn-classic-voice:disabled { opacity: 0.65; cursor: not-allowed; }
+    .wife-mode .btn-classic-voice {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+    }
+    .btn-classic-voice.listening {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+      animation: pulseBtn 1.2s infinite;
+    }
+    .btn-classic-voice.speaking {
+      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%) !important;
+    }
+    @keyframes pulseBtn {
+      0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+    }
+
+    /* Live 即時語音通話面板 */
+    .live-card {
+      background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 100%);
+      border: 1.5px solid var(--live-border);
+      border-radius: 14px; padding: 11px 12px; margin-bottom: 10px;
+      transition: background 0.2s ease, border-color 0.2s ease;
+      display: none;
+    }
+    .wife-mode .live-card {
+      background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+      border-color: var(--wife-border);
+    }
+    .live-top {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 6px; flex-wrap: wrap;
+    }
+    .live-controls-right {
+      display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    }
+    .live-title {
+      font-size: 0.86rem; font-weight: bold; color: #065f46;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .wife-mode .live-title { color: var(--wife-deep); }
+    .live-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; display: inline-block; flex-shrink: 0;
+    }
+    .live-dot.on {
+      background: #10b981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25);
+      animation: pulseDot 1.3s infinite;
+    }
+    .wife-mode .live-dot.on {
+      background: var(--wife);
+      box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.24);
+    }
+    @keyframes pulseDot {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.7; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .voice-select {
+      width: auto; padding: 4px 8px; font-size: 0.78rem; font-weight: bold;
+      border-radius: 8px; border: 1px solid #a7f3d0; background: #ffffff; color: #065f46;
+    }
+    .wife-mode .voice-select {
+      border-color: #fda4af; color: var(--wife-deep);
+    }
+    .turn-chip {
+      padding: 4px 8px; font-size: 0.76rem; font-weight: bold; border-radius: 8px;
+      border: 1px solid #6ee7b7; background: #d1fae5; color: #065f46;
+      cursor: pointer; white-space: nowrap;
+    }
+    .turn-chip:disabled { opacity: 0.55; cursor: not-allowed; }
+    .wife-mode .turn-chip {
+      border-color: #fda4af; background: #ffe4e6; color: var(--wife-deep);
+    }
+    .turn-chip.auto-mode {
+      background: #ffffff; color: var(--muted); border-color: var(--border);
+    }
+    .live-meter-wrap {
+      height: 6px; background: #d1fae5; border-radius: 999px;
+      overflow: hidden; margin-top: 8px; display: none;
+    }
+    .wife-mode .live-meter-wrap { background: #fecdd3; }
+    .live-meter-bar {
+      height: 100%; width: 6%; background: #059669; border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+    .wife-mode .live-meter-bar { background: var(--wife); }
+
+    /* Live 獨立「講完了，換老婆回答」大按鍵 */
+    .live-turn-wrap { margin-top: 10px; display: none; }
+    .btn-live-turn {
+      width: 100%; border: none; border-radius: 13px; padding: 15px 12px;
+      font-size: 1.04rem; font-weight: bold; cursor: pointer; color: #ffffff;
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-live-turn:active { transform: scale(0.98); }
+    .btn-live-turn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .wife-mode .btn-live-turn {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+    }
+    .btn-live-turn.state-waiting {
+      background: #d6d3d1 !important; color: #57534e !important; box-shadow: none !important;
+    }
+    .btn-live-turn.state-speaking {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+      color: #ffffff !important; box-shadow: 0 4px 10px rgba(217, 119, 6, 0.26) !important;
+    }
+
+    .live-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .btn-live-start {
+      background: var(--live); color: #fff; width: 100%; padding: 12px 10px; font-size: 0.96rem;
+    }
+    .wife-mode .btn-live-start { background: var(--wife); }
+    .btn-live-mute {
+      background: #ffffff; color: #065f46; border: 1.5px solid #6ee7b7; flex: 0.8;
+    }
+    .wife-mode .btn-live-mute { color: var(--wife-deep); border-color: #fda4af; }
+    .btn-live-mute.muted { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .btn-live-stop { background: #ef4444; color: #fff; flex: 0.75; }
+    .btn-live-save { background: var(--accent); color: #fff; flex: 1.25; }
+
+    /* 工具列與聊天氣泡 */
+    .chat-toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; gap: 5px; flex-wrap: wrap;
+    }
+    .tool-group { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tool-chip {
+      background: #f5f0e8; border: 1px solid var(--border); color: var(--text);
+      border-radius: 999px; padding: 4px 9px; font-size: 0.78rem; font-weight: bold;
+      cursor: pointer; white-space: nowrap;
+    }
+    .tool-chip.active-wake {
+      background: #fef3c7; border-color: #fcd34d; color: #92400e;
+    }
+    .tool-chip.muted { background: #e7e5e4; color: var(--muted); }
+
+    .chat-stream {
+      background: #fdfbf7; border: 1px solid #efe7dc; border-radius: 12px;
+      padding: 11px; max-height: 300px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px;
+    }
+    .wife-mode .chat-stream { background: #fffafb; border-color: #ffe4e6; }
+    .msg-row { display: flex; flex-direction: column; max-width: 90%; }
+    .msg-row.ai { align-self: flex-start; }
+    .msg-row.user { align-self: flex-end; align-items: flex-end; }
+    .bubble {
+      padding: 10px 13px; border-radius: 14px; font-size: 0.96rem;
+      line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+    }
+    .msg-row.ai .bubble {
+      background: var(--ai-bubble); border: 1px solid var(--ai-border);
+      color: var(--text); border-bottom-left-radius: 4px;
+    }
+    .wife-mode .msg-row.ai .bubble { background: var(--wife-bg); border-color: #fecdd3; }
+    .msg-row.user .bubble {
+      background: var(--user-bubble); color: #ffffff; border-bottom-right-radius: 4px;
+    }
+    .wife-mode .msg-row.user .bubble { background: #be123c; }
+    .bubble.streaming { opacity: 0.85; border-style: dashed; }
+    .bubble-meta {
+      display: flex; align-items: center; gap: 8px; margin-top: 4px;
+      font-size: 0.76rem; color: var(--muted);
+    }
+    .speak-mini {
+      background: #fef3c7; border: 1px solid #fde68a; color: var(--primary);
+      border-radius: 999px; font-size: 0.76rem; font-weight: bold;
+      cursor: pointer; padding: 2px 9px;
+    }
+    .wife-mode .speak-mini {
+      background: #ffe4e6; border-color: #fecdd3; color: var(--wife-deep);
+    }
+
+    textarea, input[type="text"], input[type="password"], input[type="url"], input[type="date"], input[type="month"], select {
+      width: 100%; border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 10px 11px; font-size: 1rem; color: var(--text); background: #fff;
+      line-height: 1.5; outline: none;
+    }
+    textarea:focus, input:focus, select:focus { border-color: var(--primary); }
+    .wife-mode textarea:focus { border-color: var(--wife); }
+    #chatInput { min-height: 74px; resize: vertical; }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 9px; }
+    .btn {
+      flex: 1; border: none; border-radius: 10px; padding: 10px 8px;
+      font-size: 0.9rem; font-weight: bold; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; flex: 1.25; }
+    .wife-mode #btnSendChat { background: var(--wife); }
+    .btn-accent { background: var(--accent); color: #fff; flex: 0.95; }
+    .btn-secondary { background: #ede6dc; color: var(--text); flex: 0.45; font-size: 0.86rem; }
+
+    .opt-row {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 9px; font-size: 0.8rem; color: var(--muted); flex-wrap: wrap; gap: 6px;
+    }
+    .status-msg {
+      margin-top: 8px; font-size: 0.88rem; font-weight: bold;
+      min-height: 20px; color: var(--primary); line-height: 1.45;
+    }
+    .status-msg.ok { color: var(--accent); }
+    .status-msg.err { color: var(--danger); }
+
+    /* 日記卡片與今日花費 */
+    .section-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 4px 2px 8px; font-size: 0.88rem; font-weight: bold; color: var(--muted);
+      gap: 6px; flex-wrap: wrap;
+    }
+    .today-exp-pill {
+      background: var(--accent-bg); color: var(--accent); border: 1px solid #99f6e4;
+      font-size: 0.78rem; font-weight: bold; padding: 3px 10px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 13px 14px; margin-bottom: 10px;
+    }
+    .card-top {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 6px; margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .card-date { font-size: 0.83rem; color: var(--muted); font-weight: bold; }
+    .badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .cat-tag {
+      background: var(--primary-soft); color: #92400e; border: 1px solid #fde68a;
+      font-size: 0.78rem; font-weight: bold; padding: 2px 8px; border-radius: 6px;
+    }
+    .mood-tag {
+      background: var(--accent-bg); color: var(--accent); border: 1px solid #99f6e4;
+      font-size: 0.78rem; font-weight: bold; padding: 2px 8px; border-radius: 999px;
+    }
+    .target-tag {
+      background: #f5f5f4; color: #57534e;
+      font-size: 0.78rem; font-weight: bold; padding: 2px 7px; border-radius: 6px;
+    }
+    .card-title { font-size: 1.04rem; font-weight: bold; color: var(--text); margin-bottom: 5px; }
+    .card-body { font-size: 0.95rem; color: #44403c; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+    .ai-note-box {
+      margin-top: 8px; padding: 7px 10px; border-radius: 9px;
+      background: #fffbeb; border-left: 3px solid #f59e0b;
+      font-size: 0.85rem; color: #92400e; line-height: 1.5;
+    }
+    .card-foot { display: flex; justify-content: flex-end; margin-top: 7px; }
+    .mini-btn {
+      background: #faf7f2; border: 1px solid var(--border); color: var(--muted);
+      border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer;
+      white-space: nowrap;
+    }
+    mark { background: var(--highlight); color: #000; padding: 0 3px; border-radius: 3px; font-weight: bold; }
+    .empty { text-align: center; color: var(--muted); padding: 22px 0; font-size: 0.92rem; }
+
+    /* 反查與回顧 */
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
+    .search-meta { margin-top: 9px; font-size: 0.88rem; color: var(--muted); line-height: 1.55; }
+    .kw-tag {
+      display: inline-block; background: var(--primary-soft); color: var(--primary);
+      padding: 1px 7px; border-radius: 5px; margin: 2px 4px 2px 0;
+      font-size: 0.82rem; font-weight: bold;
+    }
+
+    .mood-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .mood-stat {
+      background: var(--accent-bg); border: 1px solid #99f6e4; color: var(--accent);
+      padding: 5px 10px; border-radius: 999px; font-size: 0.84rem; font-weight: bold;
+    }
+    .bar-row { margin-bottom: 8px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: bold; margin-bottom: 3px; }
+    .bar-track { height: 10px; background: #ede6dc; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+    .bar-fill.exp { background: var(--accent); }
+    .report-box {
+      background: #fdfbf7; border: 1px solid var(--border); border-radius: 10px;
+      padding: 13px; font-size: 0.95rem; line-height: 1.75; white-space: pre-wrap;
+    }
+
+    /* 彈窗 */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+      position: fixed; inset: 0; background: rgba(41, 37, 36, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50;
     }
     .modal-bg.open { display: flex; }
     .modal {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      width: 100%; max-width: 460px; padding: 20px;
+      background: var(--card); border-radius: 16px; width: 100%; max-width: 480px;
+      padding: 18px; max-height: 92vh; overflow-y: auto;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
     }
-    .modal h2 { margin: 0 0 14px; font-size: 1.2rem; }
-    .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 6px; }
-    .field input, .field textarea { width: 100%; }
-    .field textarea {
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px; font-size: 1rem; min-height: 130px; line-height: 1.6;
+    .modal h2 { margin: 0 0 12px; font-size: 1.15rem; color: #78350f; }
+    .modal-sec {
+      font-size: 0.82rem; font-weight: bold; color: var(--accent);
+      border-bottom: 1px solid var(--border); padding-bottom: 4px; margin: 12px 0 8px;
     }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: bold; color: var(--muted); margin-bottom: 4px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .modal-actions .btn { flex: 0 0 auto; padding: 9px 16px; }
+
+    #keepAwakeVideo {
+      position: fixed; bottom: 0; right: 0; width: 2px; height: 2px;
+      opacity: 0.01; pointer-events: none; z-index: -1;
+    }
   </style>
 </head>
 <body>
+  <audio id="ttsPlayer" playsinline preload="auto" style="display:none;"></audio>
+  <video id="keepAwakeVideo" muted playsinline loop></video>
+
   <div class="app">
     <header>
-      <h1>🎙️ 我的語音日記</h1>
-      <button class="icon-btn" onclick="openSettings()">⚙️ 設定</button>
+      <h1>📔 我的AI日記</h1>
+      <div class="header-right">
+        <span class="stat-pill" id="headerStats">尚未連線</span>
+        <button class="icon-btn" onclick="openSettings()">⚙️ 設定</button>
+      </div>
     </header>
 
     <div class="tabs">
-      <button class="tab active" id="tabRecord" onclick="switchTab('record')">錄日記</button>
-      <button class="tab" id="tabSearch" onclick="switchTab('search')">語音反查</button>
+      <button class="tab active" id="tabChat" onclick="switchTab('chat')">💬 聊日記</button>
+      <button class="tab" id="tabSearch" onclick="switchTab('search')">🔍 找回憶</button>
+      <button class="tab" id="tabReport" onclick="switchTab('report')">✨ 心情回顧</button>
     </div>
 
-    <!-- 錄日記頁 -->
-    <section class="panel active" id="panelRecord">
-      <div class="mic-zone">
-        <button class="mic-btn" id="recordMicBtn" onclick="toggleRecord('save')">🎙️</button>
-        <div class="status" id="recordStatus">按下麥克風開始說日記</div>
-        <div class="timer" id="recordTimer"></div>
-        <button class="cancel-btn" id="cancelRecordBtn" onclick="cancelRecording()">取消這次錄音</button>
+    <!-- 分頁 1：雙角色 × 雙語音引擎（昨晚無審查回合模式 / Live 即時電話） -->
+    <section class="panel active" id="panelChat">
+      <div class="box">
+        <!-- 第一層：角色切換 -->
+        <div class="mode-switch">
+          <button type="button" class="mode-btn active-diary" id="btnModeDiary" onclick="switchChatMode('diary')">📔 日記記帳模式</button>
+          <button type="button" class="mode-btn" id="btnModeWife" onclick="switchChatMode('wife')">❤️ 老婆陪伴模式</button>
+        </div>
+
+        <!-- 第二層：看心情選語音引擎 -->
+        <div class="engine-switch">
+          <button type="button" class="engine-btn active-classic" id="btnEngineClassic" onclick="switchEngineMode('classic')">🔥 昨晚模式（放寬審查・不斷話）</button>
+          <button type="button" class="engine-btn" id="btnEngineLive" onclick="switchEngineMode('live')">📞 Live 即時電話（半秒極速）</button>
+        </div>
+
+        <div class="wife-hint" id="wifeStyleHint">💌 老婆模式已就緒：將自動載入試算表「語氣範本」與 B5 專屬設定</div>
+
+        <!-- 引擎 A：昨晚模式（回合語音＋文字，走 gemini-2.5-flash BLOCK_NONE + 自動朗讀） -->
+        <div class="classic-card" id="classicCard">
+          <div class="classic-top">
+            <div class="classic-title" id="classicTitle">🔥 昨晚模式（放寬審查・長段不中斷）</div>
+            <button type="button" class="turn-chip" id="btnClassicAutoSend" onclick="toggleClassicAutoSend()">🚀 說完自動送出：開</button>
+          </div>
+          <div class="classic-preview" id="classicPreview"></div>
+          <button type="button" class="btn-classic-voice" id="btnClassicVoice" onclick="handleClassicVoiceClick()">🎙️ 按一下開始說話（說完自動送出並唸回覆）</button>
+        </div>
+
+        <!-- 引擎 B：Gemini Live 即時通話（半秒回應，含手動換手大按鈕） -->
+        <div class="live-card" id="liveCard">
+          <div class="live-top">
+            <div class="live-title">
+              <span class="live-dot" id="liveDot"></span>
+              <span id="liveStatusText">Gemini Live 即時語音通話</span>
+            </div>
+            <div class="live-controls-right">
+              <button type="button" class="turn-chip" id="btnTurnMode" onclick="toggleTurnMode()">👆 按鍵換對方說</button>
+              <select id="liveVoiceSelect" class="voice-select" onchange="saveLocalConnPrefs()">
+                <option value="Aoede">女聲（溫柔）</option>
+                <option value="Kore">女聲（清晰）</option>
+                <option value="Zephyr">女聲（輕快）</option>
+                <option value="Puck">男聲（親切）</option>
+                <option value="Fenrir">男聲（沉穩）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="live-meter-wrap" id="liveMeterWrap">
+            <div class="live-meter-bar" id="liveMeterBar"></div>
+          </div>
+
+          <div class="live-turn-wrap" id="liveTurnWrap">
+            <button type="button" class="btn-live-turn" id="btnLiveTurn" onclick="handleTurnButtonClick()">🗣️ 我講完了，換 AI 回答</button>
+          </div>
+
+          <div class="live-actions" id="liveIdleActions">
+            <button type="button" class="btn btn-live-start" id="btnStartLive" onclick="startLiveCall()">📞 開始 Live 語音通話</button>
+          </div>
+          <div class="live-actions" id="liveActiveActions" style="display:none;">
+            <button type="button" class="btn btn-live-mute" id="btnMuteLive" onclick="toggleLiveMute()">🎙️ 收音中</button>
+            <button type="button" class="btn btn-live-stop" onclick="stopLiveCall(false)">⏹️ 掛斷</button>
+            <button type="button" class="btn btn-live-save" onclick="stopLiveCall(true)">📖 掛斷並存日記</button>
+          </div>
+        </div>
+
+        <div class="chat-toolbar">
+          <span id="toolbarLabel" style="font-size:0.79rem; font-weight:bold; color:#78350f;">亦可隨時直接打字或按鍵盤 🎙️ 聊天</span>
+          <div class="tool-group">
+            <button type="button" class="tool-chip active-wake" id="btnWakeToggle" onclick="toggleWakeLock()">🔆 防休眠：開</button>
+            <button type="button" class="tool-chip" id="btnTtsToggle" onclick="toggleTts()">🔊 語音朗讀：開</button>
+            <button type="button" class="tool-chip" onclick="resetChat()">🔄 新對話</button>
+          </div>
+        </div>
+
+        <div class="chat-stream" id="chatStream"></div>
+
+        <textarea id="chatInput" placeholder="點這裡打字或按手機鍵盤 🎙️ 說話，一樣走昨晚的放寬審查模式..." oninput="saveDraftLocal()" onfocus="ensureWakeLockActive()"></textarea>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnSendChat" onclick="handleSendChat()">💬 送出聊一下</button>
+          <button class="btn btn-accent" id="btnFinishSave" onclick="handleFinishAndSave()">📖 聊完存日記</button>
+        </div>
+
+        <div class="opt-row">
+          <span>✨ 存檔時自動拆篇分類＋有花費同步記帳</span>
+          <button type="button" class="mini-btn" id="btnQuickRaw" onclick="handleQuickRawSave()">⚡ 免對話直接存</button>
+        </div>
+
+        <div class="status-msg" id="chatStatus"></div>
       </div>
-      <div class="section-title" id="recentTitle">最近紀錄</div>
-      <div id="recentList"><div class="empty">載入中...</div></div>
+
+      <div class="section-bar">
+        <span>最近寫下的日記</span>
+        <span class="today-exp-pill" id="todayExpPill" style="display:none;"></span>
+      </div>
+      <div id="recentList"><div class="empty">請先點右上角「⚙️ 設定」輸入後端網址與密碼</div></div>
     </section>
 
-    <!-- 語音反查頁 -->
+    <!-- 分頁 2：搜尋回憶 -->
     <section class="panel" id="panelSearch">
-      <div class="search-box">
-        <div class="search-row">
-          <select id="yearSelect"><option value="ALL">全部年份</option></select>
-          <input type="text" id="textQuery" placeholder="輸入關鍵字（空白隔開多詞）" onkeydown="if(event.key==='Enter') runTextSearch()" />
-          <button class="btn" onclick="runTextSearch()">查</button>
+      <div class="box">
+        <div class="grid-3">
+          <select id="sYear"><option value="ALL">全部年份</option></select>
+          <select id="sCategory"><option value="ALL">全部分類</option></select>
+          <select id="sMood"><option value="ALL">全部心情</option></select>
         </div>
-        <button class="voice-search-btn" id="searchMicBtn" onclick="toggleRecord('search')">
-          <span>🎙️</span><span id="searchMicLabel">按下去說出想查的關鍵字或問題</span>
-        </button>
+        <input type="text" id="sQuery" placeholder="點這裡按鍵盤 🎙️ 說想找的人、事或地點..." onkeydown="if(event.key==='Enter') handleSearch('ai_text')" />
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnAiSearch" onclick="handleSearch('ai_text')">🤖 AI 語意找回憶</button>
+          <button class="btn btn-secondary" id="btnExactSearch" onclick="handleSearch('exact')">🔍 精準查</button>
+        </div>
         <div class="search-meta" id="searchMeta"></div>
       </div>
-      <div id="searchResults"><div class="empty">可按上方綠色按鈕用語音反查，或直接輸入關鍵字</div></div>
+
+      <div id="searchResults"><div class="empty">可依年份、分類、心情篩選，或直接問 AI 幫你翻找舊日記</div></div>
+    </section>
+
+    <!-- 分頁 3：心情與生活回顧（含消費統計） -->
+    <section class="panel" id="panelReport">
+      <div class="box">
+        <div class="box-head"><span>選擇要回顧的時間區間</span></div>
+        <div class="grid-2" style="margin-top:0; margin-bottom:8px;">
+          <select id="rRangeType" onchange="toggleRangeInputs()">
+            <option value="week">近 7 日</option>
+            <option value="this_month" selected>本月至今</option>
+            <option value="last_month">上個月</option>
+            <option value="month">指定月份</option>
+            <option value="custom">自訂日期</option>
+          </select>
+          <select id="rCategory"><option value="ALL">全部分類</option></select>
+        </div>
+        <div id="monthRow" style="display:none; margin-bottom:8px;">
+          <input type="month" id="rTargetMonth" />
+        </div>
+        <div class="grid-2" id="customDateRow" style="display:none; margin-top:0; margin-bottom:8px;">
+          <input type="date" id="rStartDate" />
+          <input type="date" id="rEndDate" />
+        </div>
+        <div style="margin-bottom:8px;">
+          <input type="text" id="rTarget" placeholder="篩選特定人物、毛孩、地點或消費品項（選填）" />
+        </div>
+        <button class="btn btn-primary" style="width:100%" id="btnGenReport" onclick="handleGenerateReport()">✨ 產生 AI 心情與生活回顧</button>
+        <div class="status-msg" id="reportStatus"></div>
+      </div>
+
+      <div id="reportOutput" style="display:none;">
+        <div class="box" id="reportExpBox" style="display:none;">
+          <div class="box-head">
+            <span>💰 本區間日常記帳統計</span>
+            <span id="reportExpTotal" style="color:var(--accent);"></span>
+          </div>
+          <div id="expenseBars"></div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <span id="reportRangeTitle">心情與生活分佈</span>
+            <span id="reportTotalCount"></span>
+          </div>
+          <div class="mood-pills" id="moodPills"></div>
+          <div id="breakdownBars"></div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <span>AI 暖心生活回顧</span>
+            <button class="mini-btn" onclick="copyReportText()">📋 複製文字</button>
+          </div>
+          <div class="report-box" id="reportTextBody"></div>
+        </div>
+      </div>
     </section>
   </div>
 
-  <!-- 設定彈窗 -->
+  <!-- 連線與個人記憶設定彈窗 -->
   <div class="modal-bg" id="settingsModal">
     <div class="modal">
-      <h2>⚙️ 連線設定</h2>
+      <h2>⚙️ 連線與個人記憶庫設定</h2>
+
+      <div class="modal-sec">一、本機連線綁定（僅儲存在這支手機，絕不外洩）</div>
       <div class="field">
-        <label>Google Apps Script 網頁應用程式網址</label>
-        <input type="text" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+        <label>Google Apps Script 部署網址（以 /exec 結尾）</label>
+        <input type="url" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
       <div class="field">
-        <label>通行碼（與 Code.gs 的 ACCESS_PIN 相同）</label>
-        <input type="password" id="cfgPin" placeholder="例如：1234" />
+        <label>專屬連線密碼（需與試算表「參數設定」B8 一致，預設 mick2026）</label>
+        <input type="password" id="cfgAccessToken" placeholder="請輸入試算表 B8 密碼" />
       </div>
+
+      <div id="sheetConfigSection" style="display:none;">
+        <div class="modal-sec">二、試算表「參數設定」即時同步（改完免重新部署）</div>
+        <div class="field">
+          <label>Gemini API Key（對應 B2）</label>
+          <input type="text" id="cfgApiKey" placeholder="請貼上 Gemini API 金鑰" />
+        </div>
+        <div class="field">
+          <label>Live 即時語音模型（對應 B9）</label>
+          <input type="text" id="cfgLiveModel" placeholder="gemini-2.5-flash-native-audio-preview-12-2025" />
+        </div>
+        <div class="field">
+          <label>個人與家人背景（對應 B5）</label>
+          <textarea id="cfgProfile" style="min-height:100px;"></textarea>
+        </div>
+        <div class="field">
+          <label>日記分類清單（對應 B4，用頓號分隔）</label>
+          <input type="text" id="cfgCategories" />
+        </div>
+        <div class="field">
+          <label>記帳消費分類（對應 B7，用頓號分隔）</label>
+          <input type="text" id="cfgExpenseCategories" />
+        </div>
+        <div class="field">
+          <label>專屬常用詞庫（對應 B6）</label>
+          <textarea id="cfgTerms" style="min-height:62px;"></textarea>
+        </div>
+      </div>
+
       <div class="modal-actions">
-        <button class="icon-btn" onclick="closeModal('settingsModal')">取消</button>
-        <button class="btn" onclick="saveSettings()">儲存並連線</button>
+        <button class="btn btn-secondary" onclick="closeModal('settingsModal')">取消</button>
+        <button class="btn btn-primary" id="btnSaveCfg" onclick="submitSettings()">儲存並連線</button>
       </div>
     </div>
   </div>
 
-  <!-- 微調編輯彈窗 -->
+  <!-- 編輯單筆日記彈窗 -->
   <div class="modal-bg" id="editModal">
     <div class="modal">
-      <h2>✏️ 微調日記內容</h2>
+      <h2>✏️ 微調這篇日記</h2>
+      <div class="grid-2" style="margin-top:0; margin-bottom:10px;">
+        <div class="field" style="margin:0;">
+          <label>日記分類</label>
+          <select id="editCategory"></select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>心情狀態</label>
+          <select id="editMood">
+            <option value="😊 開心">😊 開心</option>
+            <option value="😌 平靜">😌 平靜</option>
+            <option value="✨ 充實">✨ 充實</option>
+            <option value="🥰 溫暖">🥰 溫暖</option>
+            <option value="😮‍💨 疲憊">😮‍💨 疲憊</option>
+            <option value="😢 想念">😢 想念</option>
+            <option value="🌧️ 低落">🌧️ 低落</option>
+            <option value="😤 煩躁">😤 煩躁</option>
+          </select>
+        </div>
+      </div>
       <div class="field">
-        <textarea id="editContent"></textarea>
+        <label>相關人物 / 地點</label>
+        <input type="text" id="editTarget" />
+      </div>
+      <div class="field">
+        <label>一句話摘要</label>
+        <input type="text" id="editTitle" />
+      </div>
+      <div class="field">
+        <label>完整日記內容</label>
+        <textarea id="editContent" style="min-height:115px;"></textarea>
+      </div>
+      <div class="field">
+        <label>AI 暖心小語</label>
+        <input type="text" id="editAiNote" />
       </div>
       <div class="modal-actions">
-        <button class="icon-btn" onclick="closeModal('editModal')">取消</button>
-        <button class="btn" id="saveEditBtn" onclick="submitEdit()">儲存修改</button>
+        <button class="btn btn-secondary" onclick="closeModal('editModal')">取消</button>
+        <button class="btn btn-primary" id="btnSaveEdit" onclick="submitEdit()">儲存修改</button>
       </div>
     </div>
   </div>
 
   <script>
-    let mediaRecorder = null;
-    let audioChunks = [];
-    let activeStream = null;
-    let currentMode = null; // 'save' | 'search'
-    let isCanceled = false;
-    let timerId = null;
-    let seconds = 0;
-    let editingRow = null;
+    const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    const CONN_STORAGE_KEY = 'mick_ai_diary_conn_v2';
+    const DRAFT_STORAGE_KEY = 'mick_ai_diary_draft_v2';
 
-    function getConfig() {
-      return {
-        url: localStorage.getItem('diary_gas_url') || '',
-        pin: localStorage.getItem('diary_gas_pin') || ''
+    const itemMap = {};
+    let connConfig = {
+      gasUrl: '', token: '', voice: 'Aoede',
+      mode: 'diary', turnMode: 'manual',
+      engineMode: 'classic', classicAutoSend: true
+    };
+    let appConfig = { categories: [], categoriesText: '', expenseCategoriesText: '', personalProfile: '', customTerms: '', apiKeyRaw: '', liveModel: '' };
+    let isConnected = false;
+    let chatMode = 'diary';
+    let engineMode = 'classic'; // 'classic'（昨晚模式：放寬審查不斷話）或 'live'（Gemini Live 即時電話）
+    let turnMode = 'manual';
+    let classicAutoSend = true;
+    let styleCount = 0;
+
+    let chatHistory = [];
+    let defaultGreeting = '早安！隨時可以按上方大按鈕直接說話，或切換 Live 即時電話跟我聊喔！';
+    let wifeGreeting = '老公，想跟老婆聊什麼都可以，按上面大按鈕直接講，我馬上回你喔。';
+    let ttsEnabled = true;
+    let isTtsPlaying = false;
+    let playSessionId = 0;
+    let editingRow = null;
+    let lastSearchMode = null;
+
+    // 昨晚模式（瀏覽器語音轉文字＋回合 API＋自動朗讀）狀態
+    let classicRec = null;
+    let classicListening = false;
+    let classicBusy = false;
+    let classicTranscript = '';
+
+    // 防休眠狀態
+    let wakeLockEnabled = true;
+    let wakeLockSentinel = null;
+    let keepAwakeTimer = null;
+    let keepAwakeStream = null;
+    let keepAwakeFlip = false;
+
+    // Gemini Live WebSocket 與即時音訊狀態
+    let liveWs = null;
+    let liveActive = false;
+    let liveReady = false;
+    let liveMuted = false;
+    let userTurnOpen = false;
+    let finishingTurn = false;
+    let waitingForAiReply = false;
+    let liveAiGenerating = false;
+    let lastAiActivityAt = 0;
+    let ignoreIncomingAiAudio = false;
+    let autoForceGateUntil = 0;
+    let playEndCheckTimer = null;
+    let finishTurnTimer = null;
+    let replyWatchdogTimer = null;
+
+    let micStream = null;
+    let micCtx = null;
+    let micSource = null;
+    let micProcessor = null;
+    let playCtx = null;
+    let nextPlayTime = 0;
+    let activeAudioSources = [];
+    let liveUserBuf = '';
+    let liveAiBuf = '';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      document.getElementById('rTargetMonth').value = ym;
+      loadLocalConnPrefs();
+      restoreDraftLocal();
+      applyChatModeUi();
+      applyEngineModeUi();
+      updateTurnModeUi();
+      updateClassicAutoSendUi();
+      renderChatStream();
+
+      if (connConfig.gasUrl && connConfig.token) {
+        loadInit();
+      } else {
+        openSettings();
+      }
+
+      document.addEventListener('pointerdown', () => {
+        if (wakeLockEnabled) ensureWakeLockActive();
+      }, { passive: true });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          if (wakeLockEnabled) ensureWakeLockActive();
+        } else if (!liveActive) {
+          releaseWakeLockOnly();
+        }
+      });
+    });
+
+    // ===== 雙角色 × 雙語音引擎切換 =====
+
+    function switchEngineMode(newEngine) {
+      if (liveActive) {
+        setChatStatus('⚠️ 請先掛斷目前的 Live 語音通話，再切換引擎喔', 'err');
+        return;
+      }
+      if (classicListening) stopClassicRecognition(false);
+      engineMode = (newEngine === 'live') ? 'live' : 'classic';
+      connConfig.engineMode = engineMode;
+      saveLocalConnPrefs();
+      applyEngineModeUi();
+      setChatStatus(
+        engineMode === 'classic'
+          ? '🔥 已切回「昨晚模式」：走放寬審查引擎（BLOCK_NONE），親密長段不斷話，支援一鍵語音＋自動朗讀'
+          : '📞 已切換「Live 即時電話」：半秒極速對講，適合日常閒聊與記帳',
+        'ok'
+      );
+    }
+
+    function applyEngineModeUi() {
+      const isClassic = (engineMode === 'classic');
+      document.getElementById('btnEngineClassic').className = 'engine-btn' + (isClassic ? ' active-classic' : '');
+      document.getElementById('btnEngineLive').className = 'engine-btn' + (isClassic ? '' : ' active-live');
+      document.getElementById('classicCard').style.display = isClassic ? 'block' : 'none';
+      document.getElementById('liveCard').style.display = isClassic ? 'none' : 'block';
+      updateClassicUi();
+    }
+
+    function toggleClassicAutoSend() {
+      classicAutoSend = !classicAutoSend;
+      connConfig.classicAutoSend = classicAutoSend;
+      saveLocalConnPrefs();
+      updateClassicAutoSendUi();
+    }
+
+    function updateClassicAutoSendUi() {
+      const btn = document.getElementById('btnClassicAutoSend');
+      if (!btn) return;
+      btn.textContent = classicAutoSend ? '🚀 說完自動送出：開' : '📝 說完先放文字框';
+      btn.classList.toggle('auto-mode', !classicAutoSend);
+      updateClassicUi();
+    }
+
+    function updateClassicUi() {
+      const btn = document.getElementById('btnClassicVoice');
+      const title = document.getElementById('classicTitle');
+      const preview = document.getElementById('classicPreview');
+      if (!btn) return;
+      const isWife = (chatMode === 'wife');
+
+      title.textContent = isWife
+        ? '🔥 昨晚老婆模式（已放寬審查・長段不斷話）'
+        : '🔥 昨晚模式（放寬審查・長段不斷話）';
+
+      btn.classList.remove('listening', 'speaking');
+
+      if (classicBusy) {
+        btn.disabled = true;
+        btn.textContent = isWife ? '⏳ 老婆正在回你，請稍候...' : '⏳ AI 夥伴思考中...';
+        return;
+      }
+
+      if (classicListening) {
+        btn.disabled = false;
+        btn.classList.add('listening');
+        btn.textContent = classicAutoSend
+          ? (isWife ? '🛑 講完了，送給老婆回答' : '🛑 講完了，送出回答')
+          : '🛑 停止收音並填入文字框';
+        preview.style.display = 'block';
+        return;
+      }
+
+      preview.style.display = 'none';
+
+      if (isTtsPlaying) {
+        btn.disabled = false;
+        btn.classList.add('speaking');
+        btn.textContent = isWife ? '🔇 老婆說話中（點一下停止並換我說）' : '🔇 朗讀中（點一下停止並換我說）';
+        return;
+      }
+
+      btn.disabled = false;
+      btn.textContent = isWife
+        ? (classicAutoSend ? '🎙️ 按一下跟老婆說話（說完自動回你）' : '🎙️ 按一下語音輸入給老婆')
+        : (classicAutoSend ? '🎙️ 按一下說話（說完自動送出並唸回覆）' : '🎙️ 按一下語音轉文字');
+    }
+
+    function handleClassicVoiceClick() {
+      if (ttsEnabled) unlockAudioPlayer();
+      if (wakeLockEnabled) ensureWakeLockActive();
+
+      if (classicBusy) return;
+
+      if (isTtsPlaying) {
+        stopAllAudio();
+        startClassicRecognition();
+        return;
+      }
+
+      if (classicListening) {
+        stopClassicRecognition(true);
+      } else {
+        startClassicRecognition();
+      }
+    }
+
+    function startClassicRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setChatStatus('⚠️ 目前瀏覽器不支援網頁直接收音，請點下方文字框按鍵盤 🎙️ 說話，一樣走昨晚無審查模式！', 'err');
+        document.getElementById('chatInput').focus();
+        return;
+      }
+
+      stopAllAudio();
+      classicTranscript = '';
+      const preview = document.getElementById('classicPreview');
+      preview.textContent = '🎙️ 正在聆聽，請直接開口說話...';
+
+      try {
+        const rec = new SR();
+        rec.lang = 'zh-TW';
+        rec.interimResults = true;
+        rec.continuous = false;
+        classicRec = rec;
+        classicListening = true;
+        updateClassicUi();
+        setChatStatus('🎙️ 收音中... 講完停頓一下或再按一次按鈕就會自動送出', '');
+
+        rec.onresult = (event) => {
+          let text = '';
+          for (let i = 0; i < event.results.length; i++) {
+            text += event.results[i][0].transcript;
+          }
+          classicTranscript = text.trim();
+          preview.textContent = classicTranscript || '🎙️ 正在聆聽...';
+        };
+
+        rec.onerror = (ev) => {
+          if (ev.error === 'not-allowed') {
+            setChatStatus('❌ 請允許瀏覽器使用麥克風權限', 'err');
+          } else if (ev.error === 'no-speech') {
+            setChatStatus('沒有聽到聲音，請再按一下說話喔', '');
+          } else if (ev.error !== 'aborted') {
+            setChatStatus('⚠️ 語音辨識中斷（' + ev.error + '），也可直接用鍵盤 🎙️ 輸入', 'err');
+          }
+        };
+
+        rec.onend = () => {
+          classicListening = false;
+          classicRec = null;
+          const captured = classicTranscript.trim();
+          classicTranscript = '';
+          updateClassicUi();
+
+          if (!captured) return;
+
+          if (classicAutoSend) {
+            sendChatMessage(captured);
+          } else {
+            const inputEl = document.getElementById('chatInput');
+            inputEl.value = inputEl.value.trim() ? (inputEl.value.trim() + ' ' + captured) : captured;
+            saveDraftLocal();
+            setChatStatus('✅ 已轉成文字，可補充或按「送出」', 'ok');
+          }
+        };
+
+        rec.start();
+      } catch (err) {
+        classicListening = false;
+        classicRec = null;
+        updateClassicUi();
+        setChatStatus('❌ 無法啟動麥克風：' + (err.message || err), 'err');
+      }
+    }
+
+    function stopClassicRecognition(allowSend) {
+      if (!classicRec) return;
+      try {
+        if (allowSend) {
+          classicRec.stop();
+        } else {
+          classicTranscript = '';
+          classicRec.abort();
+        }
+      } catch (e) {}
+    }
+
+    function toggleTurnMode() {
+      if (liveActive) {
+        setChatStatus('⚠️ 請先掛斷目前通話，再切換換手方式喔', 'err');
+        return;
+      }
+      turnMode = (turnMode === 'manual') ? 'auto' : 'manual';
+      connConfig.turnMode = turnMode;
+      saveLocalConnPrefs();
+      updateTurnModeUi();
+      setChatStatus(
+        turnMode === 'manual'
+          ? '👆 Live 模式已設為「按鍵換對方說」'
+          : '🎙️ Live 模式已設為「自動偵測」',
+        'ok'
+      );
+    }
+
+    function updateTurnModeUi() {
+      const btn = document.getElementById('btnTurnMode');
+      if (!btn) return;
+      const isManual = (turnMode === 'manual');
+      btn.textContent = isManual ? '👆 按鍵換對方說' : '🎙️ 自動偵測';
+      btn.classList.toggle('auto-mode', !isManual);
+    }
+
+    function switchChatMode(newMode) {
+      if (liveActive) {
+        setChatStatus('⚠️ 請先掛斷目前的 Live 語音通話，再切換模式喔', 'err');
+        return;
+      }
+      chatMode = (newMode === 'wife') ? 'wife' : 'diary';
+      connConfig.mode = chatMode;
+      saveLocalConnPrefs();
+      applyChatModeUi();
+      applyEngineModeUi();
+      renderChatStream();
+      setChatStatus(
+        chatMode === 'wife'
+          ? '❤️ 已切換至「老婆陪伴模式」（已套用語氣範本與專屬互動設定）'
+          : '📔 已切換至「日記記帳模式」',
+        'ok'
+      );
+    }
+
+    function applyChatModeUi() {
+      const isWife = (chatMode === 'wife');
+      const panel = document.getElementById('panelChat');
+      const btnDiary = document.getElementById('btnModeDiary');
+      const btnWife = document.getElementById('btnModeWife');
+      const startBtn = document.getElementById('btnStartLive');
+      const sendBtn = document.getElementById('btnSendChat');
+      const inputEl = document.getElementById('chatInput');
+      const toolLabel = document.getElementById('toolbarLabel');
+      const hintEl = document.getElementById('wifeStyleHint');
+
+      panel.classList.toggle('wife-mode', isWife);
+      btnDiary.className = 'mode-btn' + (isWife ? '' : ' active-diary');
+      btnWife.className = 'mode-btn' + (isWife ? ' active-wife' : '');
+
+      if (!liveActive) {
+        document.getElementById('liveStatusText').textContent = isWife
+          ? '老婆即時語音通話'
+          : 'Gemini Live 即時語音通話';
+      }
+      startBtn.textContent = isWife ? '📞 打給老婆（Live 語音）' : '📞 開始 Live 語音通話';
+      sendBtn.textContent = isWife ? '❤️ 傳給老婆' : '💬 送出聊一下';
+      inputEl.placeholder = isWife
+        ? '想打字或按鍵盤 🎙️ 跟老婆說什麼都可以（走昨晚放寬審查模式）...'
+        : '點這裡打字或按鍵盤 🎙️ 聊日常與記帳...';
+      toolLabel.textContent = isWife
+        ? '下方打字與上方昨晚模式共用同一個放寬審查大腦'
+        : '下方亦可隨時打字／鍵盤 🎙️ 聊日常與記帳';
+      toolLabel.style.color = isWife ? '#9f1239' : '#78350f';
+
+      if (styleCount > 0) {
+        hintEl.textContent = `💌 已同步試算表「語氣範本」共 ${styleCount} 筆真實口吻（隨時改試算表立刻生效）`;
+      } else {
+        hintEl.textContent = '💌 老婆模式已就緒：可於試算表「語氣範本」分頁貼上真實對話讓語氣更貼近';
+      }
+      updateTurnButtonVisual();
+      updateClassicUi();
+    }
+
+    function getActiveGreeting() {
+      return chatMode === 'wife' ? wifeGreeting : defaultGreeting;
+    }
+
+    // ===== 本機連線設定與 GAS API 呼叫封裝 =====
+
+    function loadLocalConnPrefs() {
+      try {
+        const raw = localStorage.getItem(CONN_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        connConfig.gasUrl = String(parsed.gasUrl || '').trim();
+        connConfig.token = String(parsed.token || '').trim();
+        connConfig.voice = String(parsed.voice || 'Aoede').trim();
+        connConfig.mode = (parsed.mode === 'wife') ? 'wife' : 'diary';
+        connConfig.turnMode = (parsed.turnMode === 'auto') ? 'auto' : 'manual';
+        connConfig.engineMode = (parsed.engineMode === 'live') ? 'live' : 'classic';
+        connConfig.classicAutoSend = (parsed.classicAutoSend !== false);
+
+        chatMode = connConfig.mode;
+        turnMode = connConfig.turnMode;
+        engineMode = connConfig.engineMode;
+        classicAutoSend = connConfig.classicAutoSend;
+
+        const vs = document.getElementById('liveVoiceSelect');
+        if (vs && connConfig.voice) vs.value = connConfig.voice;
+      } catch (e) {}
+    }
+
+    function saveLocalConnPrefs() {
+      const vs = document.getElementById('liveVoiceSelect');
+      if (vs) connConfig.voice = vs.value;
+      connConfig.mode = chatMode;
+      connConfig.turnMode = turnMode;
+      connConfig.engineMode = engineMode;
+      connConfig.classicAutoSend = classicAutoSend;
+      try {
+        localStorage.setItem(CONN_STORAGE_KEY, JSON.stringify(connConfig));
+      } catch (e) {}
+    }
+
+    async function callGas(action, payload) {
+      if (!connConfig.gasUrl || !connConfig.token) {
+        openSettings();
+        throw new Error('請先設定 GAS 部署網址與專屬連線密碼');
+      }
+      const res = await fetch(connConfig.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          token: connConfig.token,
+          action: action,
+          payload: payload || {}
+        }),
+        redirect: 'follow'
+      });
+      const text = await res.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch (e) {
+        throw new Error('後端回傳異常，請確認 GAS 部署權限已設為「所有人」且網址以 /exec 結尾');
+      }
+      if (!json.ok) {
+        throw new Error(json.error || '後端處理失敗');
+      }
+      return json.data;
+    }
+
+    // ===== Gemini Live 即時語音引擎 =====
+
+    function isAudioPlayingNow() {
+      return Boolean(playCtx && nextPlayTime > 0 && playCtx.currentTime < (nextPlayTime + 0.15));
+    }
+
+    function setLiveUi(active, statusLabel) {
+      const dot = document.getElementById('liveDot');
+      const txt = document.getElementById('liveStatusText');
+      const meter = document.getElementById('liveMeterWrap');
+      const turnWrap = document.getElementById('liveTurnWrap');
+      const idleBox = document.getElementById('liveIdleActions');
+      const actBox = document.getElementById('liveActiveActions');
+      const defaultIdleTxt = chatMode === 'wife'
+        ? '老婆即時語音通話'
+        : 'Gemini Live 即時語音通話';
+
+      dot.classList.toggle('on', active);
+      txt.textContent = statusLabel || (active ? '通話中...' : defaultIdleTxt);
+      meter.style.display = active ? 'block' : 'none';
+      turnWrap.style.display = (active && liveReady) ? 'block' : 'none';
+      idleBox.style.display = active ? 'none' : 'flex';
+      actBox.style.display = active ? 'flex' : 'none';
+      document.getElementById('liveVoiceSelect').disabled = active;
+      document.getElementById('btnTurnMode').disabled = active;
+      document.getElementById('btnModeDiary').disabled = active;
+      document.getElementById('btnModeWife').disabled = active;
+      document.getElementById('btnEngineClassic').disabled = active;
+      document.getElementById('btnEngineLive').disabled = active;
+      updateTurnButtonVisual();
+    }
+
+    function updateTurnButtonVisual() {
+      const btn = document.getElementById('btnLiveTurn');
+      if (!btn) return;
+      const isWife = (chatMode === 'wife');
+      const partnerName = isWife ? '老婆' : 'AI ';
+
+      btn.classList.remove('state-waiting', 'state-speaking');
+
+      if (!liveActive || !liveReady) {
+        btn.disabled = true;
+        btn.textContent = `🗣️ 我講完了，換${partnerName}回答`;
+        return;
+      }
+
+      if (finishingTurn || waitingForAiReply) {
+        btn.disabled = true;
+        btn.classList.add('state-waiting');
+        btn.textContent = `⏳ 正請${partnerName}立刻回答...`;
+        return;
+      }
+
+      if (liveAiGenerating || isAudioPlayingNow()) {
+        btn.disabled = false;
+        btn.classList.add('state-speaking');
+        btn.textContent = '✋ 打斷，換我說';
+        return;
+      }
+
+      btn.disabled = false;
+      btn.textContent = isWife ? '❤️ 我講完了，換老婆回答' : '🗣️ 我講完了，換 AI 回答';
+    }
+
+    function openUserTurn() {
+      if (!liveActive || !liveReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+      if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
+      finishingTurn = false;
+      waitingForAiReply = false;
+      liveAiGenerating = false;
+      userTurnOpen = true;
+
+      if (turnMode === 'manual') {
+        try { liveWs.send(JSON.stringify({ realtimeInput: { activityStart: {} } })); } catch (e) {}
+      }
+
+      const isWife = (chatMode === 'wife');
+      setLiveUi(
+        true,
+        turnMode === 'manual'
+          ? (isWife ? '❤️ 輪到你說了（講完按下方大按鈕）' : '🟢 輪到你說了（講完按下方大按鈕）')
+          : (isWife ? '❤️ 聆聽中，直接開口說話即可' : '🟢 聆聽中，直接開口說話即可')
+      );
+      updateTurnButtonVisual();
+    }
+
+    function handleTurnButtonClick() {
+      if (!liveActive || !liveReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+      if (finishingTurn || waitingForAiReply) return;
+      if (liveAiGenerating || isAudioPlayingNow()) {
+        interruptAiNow();
+        return;
+      }
+      triggerAiReplyNow();
+    }
+
+    function triggerAiReplyNow() {
+      if (!liveActive || !liveReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+      if (finishingTurn || waitingForAiReply) return;
+
+      const isWife = (chatMode === 'wife');
+      const partnerName = isWife ? '老婆' : 'AI';
+
+      finishingTurn = true;
+      updateTurnButtonVisual();
+      setLiveUi(true, `⏳ 正在傳送，請${partnerName}回答...`);
+
+      if (finishTurnTimer) clearTimeout(finishTurnTimer);
+      finishTurnTimer = setTimeout(() => {
+        finishTurnTimer = null;
+        if (!liveActive || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+
+        finishingTurn = false;
+        waitingForAiReply = true;
+        ignoreIncomingAiAudio = false;
+
+        if (turnMode === 'manual') {
+          userTurnOpen = false;
+          try { liveWs.send(JSON.stringify({ realtimeInput: { activityEnd: {} } })); } catch (e) {}
+        } else {
+          autoForceGateUntil = Date.now() + 2000;
+          try { liveWs.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })); } catch (e) {}
+        }
+
+        updateTurnButtonVisual();
+
+        if (replyWatchdogTimer) clearTimeout(replyWatchdogTimer);
+        replyWatchdogTimer = setTimeout(() => {
+          replyWatchdogTimer = null;
+          if (!liveActive || !waitingForAiReply) return;
+          setChatStatus('⚠️ 剛才好像沒收到明顯聲音，已自動重新收音，請再說一次', '');
+          openUserTurn();
+        }, 7000);
+      }, 150);
+    }
+
+    function interruptAiNow() {
+      if (!liveActive) return;
+      if (playEndCheckTimer) { clearTimeout(playEndCheckTimer); playEndCheckTimer = null; }
+      if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
+
+      liveAiGenerating = false;
+      waitingForAiReply = false;
+      flushLivePlayback();
+      commitLiveBuffers();
+
+      ignoreIncomingAiAudio = true;
+      if (turnMode === 'auto') {
+        setTimeout(() => { ignoreIncomingAiAudio = false; }, 1800);
+      }
+
+      openUserTurn();
+      setChatStatus('✋ 已打斷上一段語音，現在可以直接說下一句', '');
+    }
+
+    function scheduleListeningResumeUi() {
+      if (playEndCheckTimer) clearTimeout(playEndCheckTimer);
+      const remainMs = (playCtx && nextPlayTime > playCtx.currentTime)
+        ? Math.ceil((nextPlayTime - playCtx.currentTime) * 1000) + 320
+        : 320;
+      playEndCheckTimer = setTimeout(() => {
+        playEndCheckTimer = null;
+        if (!liveActive || liveAiGenerating || waitingForAiReply) return;
+        if (isAudioPlayingNow()) {
+          scheduleListeningResumeUi();
+          return;
+        }
+        openUserTurn();
+      }, remainMs);
+    }
+
+    async function startLiveCall() {
+      if (liveActive) return;
+      stopAllAudio();
+      if (classicListening) stopClassicRecognition(false);
+      if (wakeLockEnabled) ensureWakeLockActive();
+
+      const btn = document.getElementById('btnStartLive');
+      btn.disabled = true;
+      const isWife = (chatMode === 'wife');
+      setLiveUi(false, isWife ? '⏳ 正在載入老婆語氣範本與記憶...' : '⏳ 正在同步最新日記記憶與記帳帳本...');
+      setChatStatus('⏳ 連線準備中，首次使用請允許麥克風權限...', '');
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        playCtx = new AudioCtx({ sampleRate: 24000 });
+        if (playCtx.state === 'suspended') await playCtx.resume();
+        nextPlayTime = 0;
+
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            channelCount: 1
+          }
+        });
+
+        const ctxData = await callGas('getLiveContext', { mode: chatMode });
+        const modelRaw = String(ctxData.liveModel || 'gemini-2.5-flash-native-audio-preview-12-2025').trim();
+        const modelPath = modelRaw.startsWith('models/') ? modelRaw : ('models/' + modelRaw);
+        const voiceName = document.getElementById('liveVoiceSelect').value || 'Aoede';
+
+        const wsUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' + encodeURIComponent(ctxData.apiKey);
+        liveActive = true;
+        liveReady = false;
+        liveMuted = false;
+        userTurnOpen = false;
+        finishingTurn = false;
+        waitingForAiReply = false;
+        liveAiGenerating = false;
+        lastAiActivityAt = 0;
+        ignoreIncomingAiAudio = false;
+        autoForceGateUntil = 0;
+        liveUserBuf = '';
+        liveAiBuf = '';
+        updateMuteButton();
+
+        setLiveUi(true, isWife ? '⏳ 正在撥通電話給老婆...' : '⏳ 正在接通 Gemini Live 語音通道...');
+
+        liveWs = new WebSocket(wsUrl);
+
+        liveWs.onopen = () => {
+          const vadConfig = (turnMode === 'manual')
+            ? { disabled: true }
+            : {
+                disabled: false,
+                startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
+                endOfSpeechSensitivity: 'END_SENSITIVITY_HIGH',
+                silenceDurationMs: 450
+              };
+
+          const setupPayload = {
+            setup: {
+              model: modelPath,
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName } }
+                }
+              },
+              systemInstruction: { parts: [{ text: ctxData.systemInstruction }] },
+              realtimeInputConfig: { automaticActivityDetection: vadConfig },
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
+              contextWindowCompression: { slidingWindow: {} }
+            }
+          };
+          liveWs.send(JSON.stringify(setupPayload));
+        };
+
+        liveWs.onmessage = async (event) => {
+          try {
+            const rawText = (event.data instanceof Blob) ? await event.data.text() : String(event.data);
+            const msg = JSON.parse(rawText);
+
+            if (msg.setupComplete) {
+              liveReady = true;
+              startMicStreaming();
+              openUserTurn();
+              setChatStatus(
+                turnMode === 'manual'
+                  ? (isWife
+                      ? '❤️ 已接通！講完按「❤️ 我講完了，換老婆回答」即可'
+                      : '🟢 已接通！講完按「🗣️ 我講完了，換 AI 回答」即可')
+                  : '🎙️ 自動偵測已接通！講完停頓一下即自動回覆',
+                'ok'
+              );
+              return;
+            }
+
+            if (msg.serverContent) {
+              const sc = msg.serverContent;
+
+              if (sc.interrupted) {
+                liveAiGenerating = false;
+                waitingForAiReply = false;
+                flushLivePlayback();
+                if (liveAiBuf.trim()) {
+                  chatHistory.push({ role: 'model', text: liveAiBuf.trim() });
+                  liveAiBuf = '';
+                  saveDraftLocal();
+                  renderChatStream();
+                }
+                if (turnMode === 'auto') {
+                  ignoreIncomingAiAudio = false;
+                  setLiveUi(true, isWife ? '❤️ 老婆在聽你說...' : '🟢 聆聽中...');
+                }
+                updateTurnButtonVisual();
+              }
+
+              if (sc.inputTranscription && sc.inputTranscription.text) {
+                if (liveAiBuf.trim()) {
+                  chatHistory.push({ role: 'model', text: liveAiBuf.trim() });
+                  liveAiBuf = '';
+                }
+                liveUserBuf += sc.inputTranscription.text;
+                renderChatStream();
+              }
+
+              if (sc.outputTranscription && sc.outputTranscription.text) {
+                if (!ignoreIncomingAiAudio) {
+                  if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
+                  waitingForAiReply = false;
+                  liveAiGenerating = true;
+                  lastAiActivityAt = Date.now();
+                  if (liveUserBuf.trim()) {
+                    chatHistory.push({ role: 'user', text: liveUserBuf.trim() });
+                    liveUserBuf = '';
+                  }
+                  liveAiBuf += sc.outputTranscription.text;
+                  renderChatStream();
+                  updateTurnButtonVisual();
+                }
+              }
+
+              if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
+                sc.modelTurn.parts.forEach(part => {
+                  if (part.inlineData && part.inlineData.data && String(part.inlineData.mimeType || '').startsWith('audio/pcm')) {
+                    if (ignoreIncomingAiAudio) return;
+                    if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
+                    waitingForAiReply = false;
+                    liveAiGenerating = true;
+                    lastAiActivityAt = Date.now();
+                    if (playEndCheckTimer) clearTimeout(playEndCheckTimer);
+
+                    setLiveUi(true, isWife ? '🗣️ 老婆回答中（講完自動開麥）' : '🗣️ AI 回答中（講完自動開麥）');
+                    const rateMatch = String(part.inlineData.mimeType).match(/rate=(\d+)/);
+                    const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+                    schedulePcmPlayback(part.inlineData.data, sampleRate);
+                  }
+                });
+              }
+
+              if (sc.turnComplete) {
+                if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
+                liveAiGenerating = false;
+                waitingForAiReply = false;
+                if (!ignoreIncomingAiAudio) {
+                  commitLiveBuffers();
+                  scheduleListeningResumeUi();
+                }
+              }
+            }
+          } catch (parseErr) {
+            console.error('Live message error:', parseErr);
+          }
+        };
+
+        liveWs.onerror = () => {
+          if (liveActive) setChatStatus('❌ Live 語音連線發生錯誤，請確認 API Key 與網路狀態', 'err');
+        };
+
+        liveWs.onclose = (ev) => {
+          const wasActive = liveActive;
+          cleanupLiveResources();
+          if (wasActive) {
+            const detail = ev.reason ? `（${ev.code}: ${ev.reason}）` : (ev.code ? `（代碼 ${ev.code}）` : '');
+            setChatStatus(`📞 Live 通話已結束${detail}，對話內容已保留，如需保存可按「📖 聊完存日記」`, '');
+          }
+        };
+
+      } catch (err) {
+        cleanupLiveResources();
+        setChatStatus('❌ 無法開啟 Live 語音：' + (err.message || err), 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function startMicStreaming() {
+      if (!micStream) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      micCtx = new AudioCtx();
+      micSource = micCtx.createMediaStreamSource(micStream);
+      micProcessor = micCtx.createScriptProcessor(2048, 1, 1);
+
+      const inputRate = micCtx.sampleRate;
+      const meterBar = document.getElementById('liveMeterBar');
+
+      micProcessor.onaudioprocess = (ev) => {
+        if (!liveActive || !liveReady || !liveWs || liveWs.readyState !== WebSocket.OPEN) return;
+        const inputData = ev.inputBuffer.getChannelData(0);
+
+        if (liveAiGenerating && lastAiActivityAt > 0 && (Date.now() - lastAiActivityAt > 8000)) {
+          liveAiGenerating = false;
+          scheduleListeningResumeUi();
+        }
+
+        if (turnMode === 'manual') {
+          if (!userTurnOpen || liveMuted) {
+            if (meterBar) meterBar.style.width = '0%';
+            return;
+          }
+          let sumSq = 0;
+          for (let i = 0; i < inputData.length; i += 4) sumSq += inputData[i] * inputData[i];
+          const rms = Math.sqrt(sumSq / (inputData.length / 4));
+          if (meterBar) meterBar.style.width = Math.min(100, Math.max(5, Math.round(rms * 380))) + '%';
+
+          const pcm16 = downsampleTo16k(inputData, inputRate);
+          try {
+            liveWs.send(JSON.stringify({
+              realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: int16ToBase64(pcm16) } }
+            }));
+          } catch (e) {}
+          return;
+        }
+
+        const isAiBusy = liveAiGenerating || isAudioPlayingNow() || (Date.now() < autoForceGateUntil);
+        let sumSq = 0;
+        for (let i = 0; i < inputData.length; i += 4) sumSq += inputData[i] * inputData[i];
+        const rms = Math.sqrt(sumSq / (inputData.length / 4));
+        if (meterBar) {
+          meterBar.style.width = (liveMuted || isAiBusy) ? '0%' : Math.min(100, Math.max(4, Math.round(rms * 380))) + '%';
+        }
+        if (liveMuted) return;
+
+        const pcm16 = isAiBusy
+          ? new Int16Array(Math.max(1, Math.floor(inputData.length * 16000 / inputRate)))
+          : downsampleTo16k(inputData, inputRate);
+
+        try {
+          liveWs.send(JSON.stringify({
+            realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: int16ToBase64(pcm16) } }
+          }));
+        } catch (e) {}
+      };
+
+      const silentGain = micCtx.createGain();
+      silentGain.gain.value = 0;
+      micSource.connect(micProcessor);
+      micProcessor.connect(silentGain);
+      silentGain.connect(micCtx.destination);
+    }
+
+    function downsampleTo16k(float32Buf, inputRate) {
+      const targetRate = 16000;
+      if (inputRate === targetRate) {
+        const out = new Int16Array(float32Buf.length);
+        for (let i = 0; i < float32Buf.length; i++) {
+          const s = Math.max(-1, Math.min(1, float32Buf[i]));
+          out[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        return out;
+      }
+      const ratio = inputRate / targetRate;
+      const newLen = Math.floor(float32Buf.length / ratio);
+      const out = new Int16Array(newLen);
+      let offsetBuffer = 0;
+      for (let i = 0; i < newLen; i++) {
+        const nextOffset = Math.round((i + 1) * ratio);
+        let accum = 0;
+        let count = 0;
+        for (let j = offsetBuffer; j < nextOffset && j < float32Buf.length; j++) {
+          accum += float32Buf[j];
+          count++;
+        }
+        const sample = count > 0 ? (accum / count) : 0;
+        const clamped = Math.max(-1, Math.min(1, sample));
+        out[i] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7FFF;
+        offsetBuffer = nextOffset;
+      }
+      return out;
+    }
+
+    function int16ToBase64(int16Arr) {
+      const bytes = new Uint8Array(int16Arr.buffer);
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function schedulePcmPlayback(base64Data, sampleRate) {
+      if (!playCtx) return;
+      if (playCtx.state === 'suspended') playCtx.resume().catch(() => {});
+
+      const binStr = atob(base64Data);
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+
+      const sampleCount = Math.floor(bytes.length / 2);
+      if (sampleCount === 0) return;
+
+      const view = new DataView(bytes.buffer);
+      const audioBuf = playCtx.createBuffer(1, sampleCount, sampleRate || 24000);
+      const channel = audioBuf.getChannelData(0);
+      for (let i = 0; i < sampleCount; i++) {
+        channel[i] = view.getInt16(i * 2, true) / 32768.0;
+      }
+
+      const src = playCtx.createBufferSource();
+      src.buffer = audioBuf;
+      src.connect(playCtx.destination);
+
+      const now = playCtx.currentTime;
+      const startAt = Math.max(now + 0.04, nextPlayTime);
+      src.start(startAt);
+      nextPlayTime = startAt + audioBuf.duration;
+
+      activeAudioSources.push(src);
+      src.onended = () => {
+        activeAudioSources = activeAudioSources.filter(s => s !== src);
       };
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      const cfg = getConfig();
-      if (!cfg.url || !cfg.pin) {
-        openSettings();
-      } else {
-        loadInit();
+    function flushLivePlayback() {
+      activeAudioSources.forEach(src => { try { src.stop(); } catch (e) {} });
+      activeAudioSources = [];
+      if (playCtx) nextPlayTime = playCtx.currentTime;
+    }
+
+    function commitLiveBuffers() {
+      let changed = false;
+      if (liveUserBuf.trim()) {
+        chatHistory.push({ role: 'user', text: liveUserBuf.trim() });
+        liveUserBuf = '';
+        changed = true;
       }
-    });
+      if (liveAiBuf.trim()) {
+        chatHistory.push({ role: 'model', text: liveAiBuf.trim() });
+        liveAiBuf = '';
+        changed = true;
+      }
+      if (changed) {
+        saveDraftLocal();
+        renderChatStream();
+      }
+    }
+
+    function toggleLiveMute() {
+      liveMuted = !liveMuted;
+      updateMuteButton();
+    }
+
+    function updateMuteButton() {
+      const btn = document.getElementById('btnMuteLive');
+      if (!btn) return;
+      btn.textContent = liveMuted ? '🔇 已靜音' : '🎙️ 收音中';
+      btn.classList.toggle('muted', liveMuted);
+    }
+
+    function cleanupLiveResources() {
+      liveActive = false;
+      liveReady = false;
+      userTurnOpen = false;
+      finishingTurn = false;
+      waitingForAiReply = false;
+      liveAiGenerating = false;
+      ignoreIncomingAiAudio = false;
+      autoForceGateUntil = 0;
+
+      if (playEndCheckTimer) { clearTimeout(playEndCheckTimer); playEndCheckTimer = null; }
+      if (finishTurnTimer) { clearTimeout(finishTurnTimer); finishTurnTimer = null; }
+      if (replyWatchdogTimer) { clearTimeout(replyWatchdogTimer); replyWatchdogTimer = null; }
+
+      commitLiveBuffers();
+      flushLivePlayback();
+
+      if (liveWs) { try { liveWs.onclose = null; liveWs.close(); } catch (e) {} liveWs = null; }
+      if (micProcessor) { try { micProcessor.disconnect(); } catch (e) {} micProcessor = null; }
+      if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
+      if (micCtx) { try { micCtx.close(); } catch (e) {} micCtx = null; }
+      if (micStream) { try { micStream.getTracks().forEach(t => t.stop()); } catch (e) {} micStream = null; }
+      if (playCtx) { try { playCtx.close(); } catch (e) {} playCtx = null; }
+      setLiveUi(false);
+    }
+
+    function stopLiveCall(andSave) {
+      cleanupLiveResources();
+      if (andSave) {
+        if (chatHistory.length > 0) {
+          if (ttsEnabled) unlockAudioPlayer();
+          runSaveConversation();
+        } else {
+          setChatStatus('📞 已掛斷（剛才尚未產生對話紀錄）', '');
+        }
+      } else {
+        setChatStatus('📞 已掛斷，上方逐字稿已保留，可繼續聊或按「📖 聊完存日記」', '');
+      }
+    }
+
+    // ===== 防螢幕休眠模組 =====
+
+    function toggleWakeLock() {
+      wakeLockEnabled = !wakeLockEnabled;
+      const btn = document.getElementById('btnWakeToggle');
+      if (wakeLockEnabled) {
+        btn.textContent = '🔆 防休眠：開';
+        btn.classList.add('active-wake');
+        btn.classList.remove('muted');
+        ensureWakeLockActive();
+      } else {
+        btn.textContent = '🌙 防休眠：關';
+        btn.classList.remove('active-wake');
+        btn.classList.add('muted');
+        releaseWakeLockOnly();
+      }
+    }
+
+    async function ensureWakeLockActive() {
+      if (!wakeLockEnabled) return;
+      if ('wakeLock' in navigator) {
+        try {
+          if (!wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+          }
+          return;
+        } catch (e) {}
+      }
+      startVideoWakeFallback();
+    }
+
+    function startVideoWakeFallback() {
+      const video = document.getElementById('keepAwakeVideo');
+      if (!video) return;
+      try {
+        if (!keepAwakeStream) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 2;
+          canvas.height = 2;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#faf7f2';
+          ctx.fillRect(0, 0, 2, 2);
+          if (typeof canvas.captureStream !== 'function') return;
+          keepAwakeStream = canvas.captureStream(1);
+          video.srcObject = keepAwakeStream;
+          keepAwakeTimer = setInterval(() => {
+            keepAwakeFlip = !keepAwakeFlip;
+            ctx.fillStyle = keepAwakeFlip ? '#faf7f2' : '#f9f6f1';
+            ctx.fillRect(0, 0, 2, 2);
+          }, 4000);
+        }
+        if (video.paused) {
+          const p = video.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function releaseWakeLockOnly() {
+      if (wakeLockSentinel) { try { wakeLockSentinel.release(); } catch (e) {} wakeLockSentinel = null; }
+      if (keepAwakeTimer) { clearInterval(keepAwakeTimer); keepAwakeTimer = null; }
+      const video = document.getElementById('keepAwakeVideo');
+      if (video) { try { video.pause(); video.srcObject = null; } catch (e) {} }
+      if (keepAwakeStream) { try { keepAwakeStream.getTracks().forEach(t => t.stop()); } catch (e) {} keepAwakeStream = null; }
+    }
+
+    // ===== 草稿自動暫存 =====
+
+    function saveDraftLocal() {
+      try {
+        const inputVal = document.getElementById('chatInput').value;
+        const cleanHist = chatHistory.map(m => ({ role: m.role, text: m.text }));
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+          input: inputVal, history: cleanHist, savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function restoreDraftLocal() {
+      try {
+        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.input) document.getElementById('chatInput').value = parsed.input;
+        if (Array.isArray(parsed.history) && parsed.history.length > 0) {
+          chatHistory = parsed.history;
+          setChatStatus('📌 已自動復原上次尚未存檔的對話草稿', '');
+        }
+      } catch (e) {}
+    }
+
+    function clearDraftLocal() {
+      try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (e) {}
+    }
+
+    // ===== 分頁、朗讀與 UI 輔助 =====
 
     function switchTab(name) {
-      document.getElementById('tabRecord').classList.toggle('active', name === 'record');
-      document.getElementById('tabSearch').classList.toggle('active', name === 'search');
-      document.getElementById('panelRecord').classList.toggle('active', name === 'record');
-      document.getElementById('panelSearch').classList.toggle('active', name === 'search');
+      ['chat', 'search', 'report'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById('tab' + cap).classList.toggle('active', t === name);
+        document.getElementById('panel' + cap).classList.toggle('active', t === name);
+      });
+    }
+
+    function unlockAudioPlayer() {
+      const player = document.getElementById('ttsPlayer');
+      if (!player) return;
+      try {
+        player.onended = null;
+        player.onerror = null;
+        player.pause();
+        player.src = SILENT_WAV;
+        player.volume = 1.0;
+        const p = player.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (e) {}
+    }
+
+    function stopAllAudio() {
+      playSessionId++;
+      isTtsPlaying = false;
+      const player = document.getElementById('ttsPlayer');
+      if (player) {
+        player.onended = null;
+        player.onerror = null;
+        player.pause();
+      }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      updateClassicUi();
+    }
+
+    function toggleTts() {
+      ttsEnabled = !ttsEnabled;
+      const btn = document.getElementById('btnTtsToggle');
+      btn.textContent = ttsEnabled ? '🔊 語音朗讀：開' : '🔇 語音朗讀：關';
+      btn.classList.toggle('muted', !ttsEnabled);
+      if (ttsEnabled) {
+        unlockAudioPlayer();
+        speakWithWebSpeech('語音朗讀已開啟');
+      } else {
+        stopAllAudio();
+      }
+    }
+
+    function playAudioChunks(chunks, fallbackText, force) {
+      if (!ttsEnabled && !force) return;
+      stopAllAudio();
+      if (!chunks || chunks.length === 0) {
+        speakWithWebSpeech(fallbackText);
+        return;
+      }
+      const currentSession = ++playSessionId;
+      const player = document.getElementById('ttsPlayer');
+      let idx = 0;
+      isTtsPlaying = true;
+      updateClassicUi();
+
+      function playNext() {
+        if (currentSession !== playSessionId) return;
+        if (idx >= chunks.length) {
+          isTtsPlaying = false;
+          updateClassicUi();
+          return;
+        }
+        player.src = 'data:audio/mpeg;base64,' + chunks[idx];
+        player.volume = 1.0;
+        player.onended = () => { idx++; playNext(); };
+        player.onerror = () => {
+          isTtsPlaying = false;
+          updateClassicUi();
+          speakWithWebSpeech(fallbackText);
+        };
+        const p = player.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            isTtsPlaying = false;
+            updateClassicUi();
+          });
+        }
+      }
+      playNext();
+    }
+
+    function speakWithWebSpeech(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(String(text).replace(/[*#`_~]/g, ''));
+        utter.lang = 'zh-TW';
+        utter.rate = 1.03;
+        isTtsPlaying = true;
+        updateClassicUi();
+        utter.onend = () => { isTtsPlaying = false; updateClassicUi(); };
+        utter.onerror = () => { isTtsPlaying = false; updateClassicUi(); };
+        window._activeUtter = utter;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        isTtsPlaying = false;
+        updateClassicUi();
+      }
+    }
+
+    function setChatStatus(msg, type) {
+      const el = document.getElementById('chatStatus');
+      el.textContent = msg;
+      el.className = 'status-msg' + (type ? ' ' + type : '');
+    }
+
+    function setChatBusy(busy) {
+      classicBusy = busy;
+      ['btnSendChat', 'btnFinishSave', 'btnQuickRaw'].forEach(id => {
+        document.getElementById(id).disabled = busy;
+      });
+      updateClassicUi();
+    }
+
+    function setSearchBusy(busy) {
+      ['btnAiSearch', 'btnExactSearch'].forEach(id => {
+        document.getElementById(id).disabled = busy;
+      });
+    }
+
+    function renderChatStream() {
+      const box = document.getElementById('chatStream');
+      const isWife = (chatMode === 'wife');
+      const aiLabel = isWife ? '❤️ 老婆' : '📔 AI 日記夥伴';
+      const items = [
+        { role: 'model', text: getActiveGreeting() },
+        ...chatHistory
+      ];
+      let html = items.map((m, idx) => {
+        const isAi = m.role === 'model';
+        return `
+          <div class="msg-row ${isAi ? 'ai' : 'user'}">
+            <div class="bubble">${escapeHtml(m.text)}</div>
+            ${isAi ? `<div class="bubble-meta"><span>${aiLabel}</span><button class="speak-mini" onclick="speakBubble(${idx})">🔊 唸給我聽</button></div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      if (liveUserBuf.trim()) {
+        html += `<div class="msg-row user"><div class="bubble streaming">${escapeHtml(liveUserBuf.trim())}</div></div>`;
+      }
+      if (liveAiBuf.trim()) {
+        html += `<div class="msg-row ai"><div class="bubble streaming">${escapeHtml(liveAiBuf.trim())}</div><div class="bubble-meta"><span>${isWife ? '🗣️ 老婆正在說...' : '🗣️ AI 正在說...'}</span></div></div>`;
+      }
+
+      box.innerHTML = html;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function speakBubble(idx) {
+      unlockAudioPlayer();
+      const text = idx === 0 ? getActiveGreeting() : (chatHistory[idx - 1] && chatHistory[idx - 1].text);
+      if (!text) return;
+      try {
+        setChatStatus('🔊 載入語音中...', '');
+        const res = await callGas('getTtsAudio', { text: text });
+        setChatStatus('', '');
+        playAudioChunks(res.audioChunks || [], text, true);
+      } catch (e) {
+        setChatStatus('', '');
+        speakWithWebSpeech(text);
+      }
+    }
+
+    function resetChat() {
+      if (liveActive) cleanupLiveResources();
+      if (classicListening) stopClassicRecognition(false);
+      stopAllAudio();
+      chatHistory = [];
+      liveUserBuf = '';
+      liveAiBuf = '';
+      document.getElementById('chatInput').value = '';
+      clearDraftLocal();
+      setChatStatus('', '');
+      renderChatStream();
+    }
+
+    // ===== 資料載入、設定、對話送出、存檔、搜尋與回顧 =====
+
+    async function loadInit() {
+      document.getElementById('headerStats').textContent = '連線中...';
+      try {
+        const data = await callGas('initApp');
+        isConnected = true;
+        appConfig = data.config;
+        styleCount = Number(data.styleCount || 0);
+        if (data.greeting) defaultGreeting = data.greeting;
+        if (data.wifeGreeting) wifeGreeting = data.wifeGreeting;
+        applyChatModeUi();
+        applyEngineModeUi();
+        if (chatHistory.length === 0) renderChatStream();
+
+        document.getElementById('headerStats').textContent = `共 ${data.total} 篇`;
+
+        const expPill = document.getElementById('todayExpPill');
+        if (data.todayExpenseCount > 0) {
+          expPill.style.display = 'inline-block';
+          expPill.textContent = `💰 今日記帳 ${data.todayExpenseCount} 筆｜$${Number(data.todayExpenseTotal).toLocaleString()}`;
+        } else {
+          expPill.style.display = 'none';
+        }
+
+        fillSelect('sYear', data.years, '全部年份', y => `${y} 年`);
+        fillSelect('sCategory', data.config.categories, '全部分類', c => c);
+        fillSelect('sMood', data.moods, '全部心情', m => m);
+        fillSelect('rCategory', data.config.categories, '全部分類', c => c);
+
+        const editCat = document.getElementById('editCategory');
+        editCat.innerHTML = data.config.categories
+          .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+        renderCards('recentList', data.recent, []);
+
+        if (!data.hasApiKey) {
+          setChatStatus('⚠️ 尚未設定 Gemini API Key，請先貼上金鑰即可啟用', 'err');
+          openSettings();
+        }
+      } catch (err) {
+        isConnected = false;
+        document.getElementById('headerStats').textContent = '未連線';
+        document.getElementById('recentList').innerHTML = `<div class="empty">連線失敗：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function fillSelect(id, items, allLabel, labelFn) {
+      const sel = document.getElementById(id);
+      const prev = sel.value;
+      sel.innerHTML = `<option value="ALL">${allLabel}</option>` +
+        items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(labelFn(v))}</option>`).join('');
+      if (items.includes(prev)) sel.value = prev;
     }
 
     function openSettings() {
-      const cfg = getConfig();
-      document.getElementById('cfgUrl').value = cfg.url;
-      document.getElementById('cfgPin').value = cfg.pin;
+      document.getElementById('cfgGasUrl').value = connConfig.gasUrl || '';
+      document.getElementById('cfgAccessToken').value = connConfig.token || '';
+      const sheetSec = document.getElementById('sheetConfigSection');
+      if (isConnected) {
+        sheetSec.style.display = 'block';
+        document.getElementById('cfgApiKey').value = appConfig.apiKeyRaw || '';
+        document.getElementById('cfgLiveModel').value = appConfig.liveModel || '';
+        document.getElementById('cfgProfile').value = appConfig.personalProfile || '';
+        document.getElementById('cfgCategories').value = appConfig.categoriesText || '';
+        document.getElementById('cfgExpenseCategories').value = appConfig.expenseCategoriesText || '';
+        document.getElementById('cfgTerms').value = appConfig.customTerms || '';
+      } else {
+        sheetSec.style.display = 'none';
+      }
       document.getElementById('settingsModal').classList.add('open');
     }
 
@@ -259,237 +2156,328 @@
       document.getElementById(id).classList.remove('open');
     }
 
-    function saveSettings() {
-      const url = document.getElementById('cfgUrl').value.trim();
-      const pin = document.getElementById('cfgPin').value.trim();
-      if (!url || !pin) return alert('請填寫完整網址與通行碼');
-      localStorage.setItem('diary_gas_url', url);
-      localStorage.setItem('diary_gas_pin', pin);
-      closeModal('settingsModal');
-      loadInit();
-    }
-
-    async function callApi(payload) {
-      const cfg = getConfig();
-      if (!cfg.url) { openSettings(); throw new Error('尚未設定後端網址'); }
-      const res = await fetch(cfg.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ ...payload, pin: cfg.pin })
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || '請求失敗');
-      return data;
-    }
-
-    async function loadInit() {
-      try {
-        const data = await callApi({ action: 'init' });
-        const sel = document.getElementById('yearSelect');
-        const currentVal = sel.value;
-        sel.innerHTML = '<option value="ALL">全部年份</option>' +
-          data.years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)} 年</option>`).join('');
-        if (data.years.includes(currentVal)) sel.value = currentVal;
-
-        document.getElementById('recentTitle').textContent = `最近紀錄（總計 ${data.total} 筆）`;
-        renderCards('recentList', data.recent, []);
-      } catch (err) {
-        document.getElementById('recentList').innerHTML = `<div class="empty">連線失敗：${escapeHtml(err.message)}</div>`;
-      }
-    }
-
-    function pickMimeType() {
-      const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
-      for (const t of types) {
-        if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
-      }
-      return '';
-    }
-
-    async function toggleRecord(mode) {
-      if (mediaRecorder && mediaRecorder.state === 'recording') {
-        stopRecording();
+    async function submitSettings() {
+      const url = document.getElementById('cfgGasUrl').value.trim();
+      const token = document.getElementById('cfgAccessToken').value.trim();
+      if (!url || !token) {
+        alert('請先填入 GAS 部署網址與連線密碼');
         return;
       }
+
+      const btn = document.getElementById('btnSaveCfg');
+      btn.disabled = true;
+      connConfig.gasUrl = url;
+      connConfig.token = token;
+      saveLocalConnPrefs();
+
       try {
-        activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mimeType = pickMimeType();
-        mediaRecorder = mimeType ? new MediaRecorder(activeStream, { mimeType }) : new MediaRecorder(activeStream);
-        audioChunks = [];
-        currentMode = mode;
-        isCanceled = false;
-
-        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-        mediaRecorder.onstop = handleRecordingStop;
-        mediaRecorder.start();
-
-        startTimer();
-        updateRecUI(true, mode);
+        if (isConnected && document.getElementById('sheetConfigSection').style.display === 'block') {
+          await callGas('saveAppConfig', {
+            apiKey: document.getElementById('cfgApiKey').value,
+            liveModel: document.getElementById('cfgLiveModel').value,
+            personalProfile: document.getElementById('cfgProfile').value,
+            categoriesText: document.getElementById('cfgCategories').value,
+            expenseCategoriesText: document.getElementById('cfgExpenseCategories').value,
+            customTerms: document.getElementById('cfgTerms').value
+          });
+        }
+        closeModal('settingsModal');
+        setChatStatus('✅ 設定已儲存並同步試算表', 'ok');
+        await loadInit();
       } catch (err) {
-        alert('無法啟動麥克風，請確認瀏覽器已允許麥克風權限。\n' + err.message);
+        alert('連線或儲存設定失敗：' + err.message);
+      } finally {
+        btn.disabled = false;
       }
     }
 
-    function stopRecording() {
-      if (mediaRecorder && mediaRecorder.state === 'recording') {
-        mediaRecorder.stop();
+    function handleSendChat() {
+      const inputEl = document.getElementById('chatInput');
+      const text = inputEl.value.trim();
+      if (!text) {
+        setChatStatus('請先說些話或輸入文字喔', 'err');
+        return;
       }
-      cleanupStream();
+      if (ttsEnabled) unlockAudioPlayer();
+      if (wakeLockEnabled) ensureWakeLockActive();
+      inputEl.value = '';
+      sendChatMessage(text);
     }
 
-    function cancelRecording() {
-      isCanceled = true;
-      stopRecording();
-      updateRecUI(false, currentMode);
-      document.getElementById('recordStatus').textContent = '已取消錄音，按下麥克風重新開始';
-    }
+    async function sendChatMessage(text) {
+      chatHistory.push({ role: 'user', text: text });
+      saveDraftLocal();
+      renderChatStream();
 
-    function cleanupStream() {
-      clearInterval(timerId);
-      if (activeStream) {
-        activeStream.getTracks().forEach(t => t.stop());
-        activeStream = null;
-      }
-    }
+      const payloadHistory = chatHistory.map(m => ({ role: m.role, text: m.text }));
+      setChatBusy(true);
+      setChatStatus(chatMode === 'wife' ? '❤️ 老婆正在回你...' : '⏳ AI 夥伴正在思考並核對帳本...', '');
 
-    function startTimer() {
-      seconds = 0;
-      const el = document.getElementById('recordTimer');
-      el.textContent = '00:00';
-      timerId = setInterval(() => {
-        seconds++;
-        const m = String(Math.floor(seconds / 60)).padStart(2, '0');
-        const s = String(seconds % 60).padStart(2, '0');
-        if (currentMode === 'save') {
-          el.textContent = `${m}:${s}`;
+      try {
+        const res = await callGas('chatWithDiaryAI', { chatHistory: payloadHistory, mode: chatMode });
+        chatHistory.push({ role: 'model', text: res.reply });
+        saveDraftLocal();
+        renderChatStream();
+        playAudioChunks(res.audioChunks, res.reply, false);
+
+        if (res.readyToSave) {
+          setChatStatus('⏳ 收到！正在幫你整理並寫進日記本...', '');
+          await runSaveConversation();
         } else {
-          document.getElementById('searchMicLabel').textContent = `聆聽中 ${m}:${s}（講完再按一次開始查詢）`;
+          setChatStatus(
+            chatMode === 'wife'
+              ? '❤️ 可繼續按上方大按鈕說話或打字，聊完按「📖 聊完存日記」'
+              : '💬 可繼續回覆，或按右邊「📖 聊完存日記」寫入總表',
+            ''
+          );
         }
-      }, 1000);
-    }
-
-    function updateRecUI(isRec, mode) {
-      const recBtn = document.getElementById('recordMicBtn');
-      const searchBtn = document.getElementById('searchMicBtn');
-      const cancelBtn = document.getElementById('cancelRecordBtn');
-
-      if (mode === 'save') {
-        recBtn.classList.toggle('recording', isRec);
-        recBtn.textContent = isRec ? '⏹️' : '🎙️';
-        cancelBtn.style.display = isRec ? 'inline-block' : 'none';
-        document.getElementById('recordStatus').textContent = isRec ? '錄音中…講完再按一次停止並存檔' : '按下麥克風開始說日記';
-        if (!isRec) document.getElementById('recordTimer').textContent = '';
-      } else {
-        searchBtn.classList.toggle('recording', isRec);
-        document.getElementById('searchMicLabel').textContent = isRec ? '聆聽中…講完再按一次開始查詢' : '按下去說出想查的關鍵字或問題';
-      }
-    }
-
-    function blobToBase64(blob) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(String(reader.result).split(',')[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-    }
-
-    async function handleRecordingStop() {
-      const mode = currentMode;
-      const mimeType = mediaRecorder.mimeType || 'audio/webm';
-      updateRecUI(false, mode);
-      if (isCanceled) return;
-
-      const blob = new Blob(audioChunks, { type: mimeType });
-      const base64 = await blobToBase64(blob);
-
-      if (mode === 'save') {
-        const btn = document.getElementById('recordMicBtn');
-        const status = document.getElementById('recordStatus');
-        btn.disabled = true;
-        status.textContent = '⏳ Gemini 正在聽寫並寫入 Google Sheets...';
-        try {
-          const data = await callApi({ action: 'voice_save', audioBase64: base64, mimeType });
-          status.textContent = `✅ 已存檔（${data.entry.year}/${data.entry.month}/${data.entry.day} ${data.entry.time}）`;
-          await loadInit();
-        } catch (err) {
-          status.textContent = `❌ 存檔失敗：${err.message}`;
-        } finally {
-          btn.disabled = false;
-        }
-      } else {
-        const btn = document.getElementById('searchMicBtn');
-        const meta = document.getElementById('searchMeta');
-        btn.disabled = true;
-        meta.textContent = '⏳ Gemini 正在聽寫並掃描歷年日記...';
-        try {
-          const year = document.getElementById('yearSelect').value;
-          const data = await callApi({ action: 'voice_search', audioBase64: base64, mimeType, year });
-          const tags = data.keywords.map(k => `<span class="kw-tag">#${escapeHtml(k)}</span>`).join('');
-          meta.innerHTML = `聽到：「${escapeHtml(data.transcript)}」<br/>搜尋詞：${tags || '無'}（共找到 ${data.results.length} 筆）`;
-          renderCards('searchResults', data.results, data.keywords);
-        } catch (err) {
-          meta.textContent = `❌ 查詢失敗：${err.message}`;
-        } finally {
-          btn.disabled = false;
-        }
-      }
-    }
-
-    async function runTextSearch() {
-      const query = document.getElementById('textQuery').value.trim();
-      const year = document.getElementById('yearSelect').value;
-      const meta = document.getElementById('searchMeta');
-      meta.textContent = '⏳ 掃描中...';
-      try {
-        const data = await callApi({ action: 'text_search', query, year });
-        meta.textContent = `共找到 ${data.results.length} 筆紀錄`;
-        renderCards('searchResults', data.results, data.keywords);
       } catch (err) {
-        meta.textContent = `❌ 查詢失敗：${err.message}`;
+        setChatStatus(`❌ 對話失敗：${err.message}（內容已保留，可重試）`, 'err');
+      } finally {
+        setChatBusy(false);
+      }
+    }
+
+    function handleFinishAndSave() {
+      if (liveActive) {
+        stopLiveCall(true);
+        return;
+      }
+      if (classicListening) stopClassicRecognition(false);
+      const inputEl = document.getElementById('chatInput');
+      const pendingText = inputEl.value.trim();
+      if (pendingText) {
+        chatHistory.push({ role: 'user', text: pendingText });
+        inputEl.value = '';
+        saveDraftLocal();
+        renderChatStream();
+      }
+      if (chatHistory.length === 0) {
+        setChatStatus('請先說點什麼再存入日記喔', 'err');
+        return;
+      }
+      if (ttsEnabled) unlockAudioPlayer();
+      runSaveConversation();
+    }
+
+    async function runSaveConversation() {
+      const payloadHistory = chatHistory.map(m => ({ role: m.role, text: m.text }));
+      setChatBusy(true);
+      setChatStatus('⏳ Gemini 正在自動拆篇分類、判讀心情並同步記帳明細...', '');
+
+      try {
+        const res = await callGas('saveConversationToDiary', { chatHistory: payloadHistory });
+        const n = res.entries.length;
+        const cats = res.entries.map(e => `${e.category}(${e.mood})`).join('、');
+        const expCount = (res.expenses || []).length;
+        const expNote = expCount > 0 ? `｜💰 同步記帳 ${expCount} 筆（$${Number(res.expenseTotal || 0).toLocaleString()}）` : '';
+
+        chatHistory = [];
+        clearDraftLocal();
+        renderChatStream();
+        setChatStatus(`✅ 已寫入日記本（共 ${n} 篇：${cats}${expNote}）`, 'ok');
+        playAudioChunks(res.confirmAudioChunks, '已經幫你整理並寫進今天的日記本囉！', false);
+        loadInit();
+      } catch (err) {
+        setChatStatus(`❌ 存檔失敗：${err.message}（對話已完整保留，可再按一次重試或按免對話直接存）`, 'err');
+      } finally {
+        setChatBusy(false);
+      }
+    }
+
+    async function handleQuickRawSave() {
+      const inputEl = document.getElementById('chatInput');
+      let text = inputEl.value.trim();
+      if (!text && chatHistory.length > 0) {
+        text = chatHistory.filter(m => m.role === 'user').map(m => m.text).join('\n');
+      }
+      if (!text) {
+        setChatStatus('請先在輸入框說出或輸入想直接存的文字', 'err');
+        return;
+      }
+      setChatBusy(true);
+      setChatStatus('⏳ 正在快速寫入原稿至日記本...', '');
+      try {
+        const res = await callGas('saveQuickDiary', { rawText: text, useAI: false });
+        inputEl.value = '';
+        chatHistory = [];
+        clearDraftLocal();
+        renderChatStream();
+        const e = res.entries[0];
+        setChatStatus(`✅ 已快速存檔原稿（${e.year}/${e.month}/${e.day} ${e.time}）`, 'ok');
+        loadInit();
+      } catch (err) {
+        setChatStatus(`❌ 快速存檔失敗：${err.message}`, 'err');
+      } finally {
+        setChatBusy(false);
+      }
+    }
+
+    async function handleSearch(mode) {
+      lastSearchMode = mode;
+      const params = {
+        mode: mode,
+        query: document.getElementById('sQuery').value.trim(),
+        year: document.getElementById('sYear').value,
+        category: document.getElementById('sCategory').value,
+        mood: document.getElementById('sMood').value
+      };
+      const meta = document.getElementById('searchMeta');
+      setSearchBusy(true);
+      meta.textContent = mode === 'ai_text' ? '⏳ AI 正在翻找歷年日記記憶...' : '⏳ 搜尋中...';
+      try {
+        const data = await callGas('searchDiaryLogs', params);
+        const tags = (data.keywords || []).map(k => `<span class="kw-tag">#${escapeHtml(k)}</span>`).join('');
+        meta.innerHTML = `檢索詞：${tags || '依下拉條件篩選'}（共找到 ${data.results.length} 篇）`;
+        renderCards('searchResults', data.results, data.keywords || []);
+      } catch (err) {
+        meta.textContent = `❌ 搜尋失敗：${err.message}`;
+      } finally {
+        setSearchBusy(false);
       }
     }
 
     function renderCards(containerId, list, keywords) {
       const el = document.getElementById(containerId);
       if (!list || list.length === 0) {
-        el.innerHTML = '<div class="empty">找不到符合的日記紀錄</div>';
+        el.innerHTML = '<div class="empty">目前還沒有符合條件的日記</div>';
         return;
       }
+      list.forEach(item => { itemMap[item.row] = item; });
       el.innerHTML = list.map(item => `
         <div class="card">
-          <div class="card-head">
-            <span>${escapeHtml(item.year)}/${escapeHtml(item.month)}/${escapeHtml(item.day)} (星期${escapeHtml(item.weekday)}) ${escapeHtml(item.time)}</span>
-            <button class="edit-btn" onclick="openEdit(${item.row}, ${JSON.stringify(item.content).replace(/"/g, '&quot;')})">微調</button>
+          <div class="card-top">
+            <span class="card-date">${escapeHtml(item.year)}/${escapeHtml(item.month)}/${escapeHtml(item.day)} (週${escapeHtml(item.weekday)}) ${escapeHtml(item.time)}</span>
+            <div class="badges">
+              <span class="cat-tag">${escapeHtml(item.category)}</span>
+              <span class="mood-tag">${escapeHtml(item.mood)}</span>
+              ${item.target ? `<span class="target-tag">${escapeHtml(item.target)}</span>` : ''}
+            </div>
           </div>
+          <div class="card-title">${highlightText(item.title, keywords)}</div>
           <div class="card-body">${highlightText(item.content, keywords)}</div>
+          ${item.aiNote ? `<div class="ai-note-box">💛 ${escapeHtml(item.aiNote)}</div>` : ''}
+          <div class="card-foot">
+            <button class="mini-btn" onclick="openEditModal(${item.row})">微調</button>
+          </div>
         </div>
       `).join('');
     }
 
-    function openEdit(row, content) {
+    function openEditModal(row) {
+      const item = itemMap[row];
+      if (!item) return;
       editingRow = row;
-      document.getElementById('editContent').value = content;
+      document.getElementById('editCategory').value = item.category;
+
+      const moodSel = document.getElementById('editMood');
+      if (!Array.from(moodSel.options).some(o => o.value === item.mood)) {
+        const opt = document.createElement('option');
+        opt.value = item.mood;
+        opt.textContent = item.mood;
+        moodSel.appendChild(opt);
+      }
+      moodSel.value = item.mood;
+
+      document.getElementById('editTarget').value = item.target;
+      document.getElementById('editTitle').value = item.title;
+      document.getElementById('editContent').value = item.content;
+      document.getElementById('editAiNote').value = item.aiNote;
       document.getElementById('editModal').classList.add('open');
     }
 
     async function submitEdit() {
-      const btn = document.getElementById('saveEditBtn');
-      const content = document.getElementById('editContent').value.trim();
-      if (!content) return alert('內容不能空白');
+      const btn = document.getElementById('btnSaveEdit');
       btn.disabled = true;
       try {
-        await callApi({ action: 'update_entry', row: editingRow, content });
+        await callGas('updateDiaryEntry', {
+          row: editingRow,
+          category: document.getElementById('editCategory').value,
+          mood: document.getElementById('editMood').value,
+          target: document.getElementById('editTarget').value,
+          title: document.getElementById('editTitle').value,
+          content: document.getElementById('editContent').value,
+          aiNote: document.getElementById('editAiNote').value
+        });
         closeModal('editModal');
         await loadInit();
-        if (document.getElementById('panelSearch').classList.contains('active') && document.getElementById('textQuery').value.trim()) {
-          runTextSearch();
+        if (document.getElementById('panelSearch').classList.contains('active') && lastSearchMode) {
+          handleSearch(lastSearchMode);
         }
       } catch (err) {
         alert('更新失敗：' + err.message);
       } finally {
         btn.disabled = false;
       }
+    }
+
+    function toggleRangeInputs() {
+      const val = document.getElementById('rRangeType').value;
+      document.getElementById('monthRow').style.display = (val === 'month') ? 'block' : 'none';
+      document.getElementById('customDateRow').style.display = (val === 'custom') ? 'grid' : 'none';
+    }
+
+    async function handleGenerateReport() {
+      const btn = document.getElementById('btnGenReport');
+      const status = document.getElementById('reportStatus');
+      btn.disabled = true;
+      status.className = 'status-msg';
+      status.textContent = '⏳ AI 正在翻閱這段時間的日記、心情與記帳明細...';
+
+      try {
+        const res = await callGas('generateDiarySummary', {
+          rangeType: document.getElementById('rRangeType').value,
+          category: document.getElementById('rCategory').value,
+          targetMonth: document.getElementById('rTargetMonth').value,
+          startDate: document.getElementById('rStartDate').value,
+          endDate: document.getElementById('rEndDate').value,
+          target: document.getElementById('rTarget').value
+        });
+        status.textContent = '';
+        document.getElementById('reportOutput').style.display = 'block';
+        document.getElementById('reportRangeTitle').textContent = res.rangeLabel;
+        document.getElementById('reportTotalCount').textContent = `共 ${res.totalCount} 篇`;
+
+        const expBox = document.getElementById('reportExpBox');
+        if (res.expenseCount > 0) {
+          expBox.style.display = 'block';
+          document.getElementById('reportExpTotal').textContent = `共 ${res.expenseCount} 筆｜總計 $${Number(res.expenseTotal || 0).toLocaleString()}`;
+          document.getElementById('expenseBars').innerHTML = (res.expenseBreakdown || []).map(b => `
+            <div class="bar-row">
+              <div class="bar-label"><span>${escapeHtml(b.category)}（${b.count} 筆）</span><span>$${Number(b.total).toLocaleString()}（${b.percent}%）</span></div>
+              <div class="bar-track"><div class="bar-fill exp" style="width:${b.percent}%"></div></div>
+            </div>
+          `).join('');
+        } else {
+          expBox.style.display = 'none';
+        }
+
+        document.getElementById('moodPills').innerHTML = (res.moodBreakdown || []).map(m =>
+          `<span class="mood-stat">${escapeHtml(m.mood)} ${m.count}次 (${m.percent}%)</span>`
+        ).join('');
+
+        document.getElementById('breakdownBars').innerHTML = (res.breakdown || []).map(b => `
+          <div class="bar-row">
+            <div class="bar-label"><span>${escapeHtml(b.category)}</span><span>${b.count} 篇（${b.percent}%）</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:${b.percent}%"></div></div>
+          </div>
+        `).join('');
+
+        document.getElementById('reportTextBody').textContent = res.reportText;
+      } catch (err) {
+        status.className = 'status-msg err';
+        status.textContent = `❌ 產生回顧失敗：${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function copyReportText() {
+      const title = document.getElementById('reportRangeTitle').textContent;
+      const body = document.getElementById('reportTextBody').textContent;
+      navigator.clipboard.writeText(`【AI 日記回顧】${title}\n\n${body}`)
+        .then(() => alert('已複製這段生活回顧！'))
+        .catch(() => alert('複製失敗，請長按文字手動選取複製'));
     }
 
     function escapeHtml(str) {
